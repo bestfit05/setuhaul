@@ -18,10 +18,15 @@ import { loadFacilityState, recheckOption, RULE_TEXT, searchInState, type Option
 import { t } from "./i18n";
 import { enqueueMessage, threadLanguage } from "./outbox";
 import { getSetting } from "./settings";
-import { CLOSED_SHIPMENT, loadShipment } from "./shipment";
+import { CLOSED_SHIPMENT, loadShipment, type ShipmentContext } from "./shipment";
 
 export class DomainError extends Error {
   constructor(public code: string, message: string) { super(message); }
+}
+
+/** Work physically on a dock is fixed; rescheduling must never release its actual occupancy. */
+function unloading(s: ShipmentContext) {
+  return s.status === "IN_DOCK" || !!(s.checkin?.dock_in_ts && !s.checkin.unload_end_ts);
 }
 
 export interface Constraints { driverEarliest?: Date | null; latestFinish?: Date | null }
@@ -106,13 +111,16 @@ export async function requestReplacement(input: {
   try {
     return await withTx(async (tx) => {
       const dockId = await slotDock(tx, input.slotId);
-      await lockDocks(tx, [dockId]);
+      const currentDock = (await one(`SELECT sl.dock_id FROM appointments a JOIN appointment_slots sl USING(slot_id)
+        WHERE a.shipment_id = $1 AND a.is_current AND a.appointment_status IN ('PENDING_CONFIRMATION','CONFIRMED','IN_PROGRESS')`, [input.shipmentId], tx))?.dock_id;
+      await lockDocks(tx, [dockId, currentDock].filter(Boolean) as string[]);
       await expireStale(tx, { dockIds: [dockId] });
       const s = await loadShipment(input.shipmentId, tx);
       if (!s) throw new DomainError("NOT_FOUND", "Unknown shipment");
       if ((CLOSED_SHIPMENT as readonly string[]).includes(s.status)) {
         return { status: "NOT_FEASIBLE" as const, reasons: [`Shipment is ${s.status}`] };
       }
+      if (unloading(s)) return { status: "NOT_FEASIBLE" as const, reasons: ["Unloading has started; in-progress work cannot be rescheduled"] };
       // A new selection supersedes this shipment's previous open request.
       const prev = await q<{ request_id: string }>(
         `UPDATE booking_requests SET status = 'WITHDRAWN', decided_at = now(), decision_reason = 'Superseded by a newer selection', version = version + 1
@@ -183,6 +191,7 @@ export interface DecisionResult { status: string; request_id: string; appointmen
 /** Commit a validated request into a confirmed appointment. Caller holds the request row and dock locks. */
 async function commit(tx: PoolClient, req: Record<string, any>, actor: string, source: "DRIVER_CHAT" | "PLANNER"): Promise<DecisionResult> {
   const s = (await loadShipment(req.shipment_id, tx))!;
+  if (unloading(s)) throw new DomainError("IN_PROGRESS", "Unloading has started; in-progress work cannot be rescheduled or cancelled");
   if (req.request_type === "CANCEL") {
     if (!s.appointment) throw new DomainError("NO_APPOINTMENT", "Nothing to cancel");
     await q(`UPDATE appointments SET appointment_status = 'CANCELLED', is_current = FALSE, cancelled_at = now(),
@@ -224,8 +233,9 @@ async function commit(tx: PoolClient, req: Record<string, any>, actor: string, s
 
 /** Re-validate a held request; returns failure reasons or null when still feasible. */
 async function revalidate(tx: PoolClient, req: Record<string, any>) {
-  if (req.request_type === "CANCEL") return null;
   const s = (await loadShipment(req.shipment_id, tx))!;
+  if (unloading(s)) return ["Unloading has started; in-progress work cannot be rescheduled"];
+  if (req.request_type === "CANCEL") return null;
   if ((CLOSED_SHIPMENT as readonly string[]).includes(s.status)) return [`Shipment is ${s.status}`];
   const now = await demoNow(tx);
   const policy = await getSetting("booking_policy", tx);
@@ -315,8 +325,12 @@ export async function proposeAlternative(input: { shipmentId: string; slotId: st
   try {
     return await withTx(async (tx) => {
       const dockId = await slotDock(tx, input.slotId);
-      await lockDocks(tx, [dockId]);
+      const currentDock = (await one(`SELECT sl.dock_id FROM appointments a JOIN appointment_slots sl USING(slot_id)
+        WHERE a.shipment_id = $1 AND a.is_current AND a.appointment_status IN ('PENDING_CONFIRMATION','CONFIRMED','IN_PROGRESS')`, [input.shipmentId], tx))?.dock_id;
+      await lockDocks(tx, [dockId, currentDock].filter(Boolean) as string[]);
       await expireStale(tx, { dockIds: [dockId] });
+      const s = (await loadShipment(input.shipmentId, tx))!;
+      if (unloading(s)) return { status: "NOT_FEASIBLE", reasons: ["Unloading has started; in-progress work cannot be rescheduled"] };
       const open = await q<{ request_id: string; thread_id: string | null }>(
         `SELECT request_id, thread_id FROM booking_requests WHERE shipment_id = $1 AND status IN ('PENDING_APPROVAL','PROPOSED_TO_DRIVER') FOR UPDATE`,
         [input.shipmentId], tx);
@@ -331,7 +345,6 @@ export async function proposeAlternative(input: { shipmentId: string; slotId: st
           `SELECT cs.thread_id FROM conversation_state cs JOIN chat_threads t USING(thread_id)
             WHERE t.shipment_id = $1 ORDER BY cs.updated_at DESC LIMIT 1`, [input.shipmentId], tx))?.thread_id ?? null;
       }
-      const s = (await loadShipment(input.shipmentId, tx))!;
       const now = await demoNow(tx);
       const policy = await getSetting("booking_policy", tx);
       const st = await loadFacilityState(s.facility_id, now, tx);
@@ -368,8 +381,12 @@ export async function proposeAlternative(input: { shipmentId: string; slotId: st
 /** Driver asks to cancel their confirmed appointment: a planner must approve. */
 export async function requestCancellation(input: { shipmentId: string; threadId?: string | null; requestedBy: string; reason: string }) {
   return withTx(async (tx) => {
+    const scheduledDock = (await one(`SELECT sl.dock_id FROM appointments a JOIN appointment_slots sl USING(slot_id)
+      WHERE a.shipment_id = $1 AND a.is_current AND a.appointment_status IN ('PENDING_CONFIRMATION','CONFIRMED','IN_PROGRESS')`, [input.shipmentId], tx))?.dock_id;
+    await lockDocks(tx, scheduledDock ? [scheduledDock] : []);
     const s = await loadShipment(input.shipmentId, tx);
     if (!s?.appointment) return { status: "NO_APPOINTMENT" };
+    if (unloading(s)) return { status: "NOT_FEASIBLE", reasons: ["Unloading has started; in-progress work cannot be cancelled"] };
     const open = await one(`SELECT request_id FROM booking_requests WHERE shipment_id = $1 AND status IN ('PENDING_APPROVAL','PROPOSED_TO_DRIVER')`, [s.shipment_id], tx);
     if (open) return { status: "OPEN_REQUEST_EXISTS", request_id: open.request_id };
     const policy = await getSetting("booking_policy", tx);

@@ -1,10 +1,76 @@
 @import "tailwindcss";
 
+@theme {
+  --color-indigo-50: #eef8f5;
+  --color-indigo-100: #d8eee6;
+  --color-indigo-200: #b3dfce;
+  --color-indigo-300: #7ec8ad;
+  --color-indigo-400: #47aa88;
+  --color-indigo-500: #25896b;
+  --color-indigo-600: #146c54;
+  --color-indigo-700: #105743;
+  --color-indigo-800: #104536;
+  --color-indigo-900: #0f392e;
+}
+
+:root {
+  color-scheme: light;
+  --workspace-bg: #f5f7f6;
+  --sidebar-bg: #12241f;
+  --sidebar-muted: #a7b9b0;
+}
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-color: #c7d2cc transparent;
+}
+
 body {
+  margin: 0;
+  background: var(--workspace-bg);
+  color: #1d2b25;
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: #d4ede2;
+  color: #163e2f;
 }
 
 :focus-visible {
-  outline: 2px solid #2563eb;
-  outline-offset: 2px;
+  outline: 2px solid #25896b;
+  outline-offset: 3px;
+}
+
+button:not(:disabled), a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+input, select, textarea, button {
+  font: inherit;
+}
+
+input[type="checkbox"], input[type="radio"] {
+  accent-color: #146c54;
+}
+
+.workspace-scrollbar {
+  scrollbar-width: thin;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

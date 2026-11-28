@@ -13,6 +13,7 @@ import { assertFacility, assertRequestScope, assertShipmentScope, assertThreadSc
 import { upsertStaffUser } from "@/lib/staff-admin";
 import { approveCancellation, approveRequest, DomainError, proposeAlternative, rejectRequest } from "@/domain/booking";
 import { audit } from "@/domain/audit";
+import { recordCheckin } from "@/domain/checkin";
 import { demoNow, setDemoClock } from "@/domain/clock";
 import { createEscalation } from "@/domain/escalation";
 import { t } from "@/domain/i18n";
@@ -91,29 +92,7 @@ export async function recordCheckinAction(f: FormData) {
   const shipmentId = s(f, "shipment_id"), event = s(f, "event"), dockId = s(f, "dock_id") || null, path = s(f, "back") || "/yard";
   await guarded(path, async () => {
     await assertShipmentScope(staff, shipmentId);
-    const now = await demoNow();
-    await withTx(async (tx) => {
-      const ship = (await one(`SELECT destination_facility_id FROM shipments WHERE shipment_id = $1`, [shipmentId], tx))!;
-      const before = await one(`SELECT * FROM facility_checkins WHERE shipment_id = $1`, [shipmentId], tx);
-      if (event === "GATE_IN") {
-        await q(`INSERT INTO facility_checkins(checkin_id, shipment_id, facility_id, gate_in_ts, yard_queue_enter_ts, arrival_state, queue_state, updated_at)
-                 VALUES ($1,$2,$3,$4,$4,'LATE','WAITING_LATE',$4)
-                 ON CONFLICT (shipment_id) DO UPDATE SET gate_in_ts = EXCLUDED.gate_in_ts, yard_queue_enter_ts = EXCLUDED.gate_in_ts,
-                   queue_state = 'WAITING_LATE', updated_at = EXCLUDED.updated_at`, [newId("CHK"), shipmentId, ship.destination_facility_id, now], tx);
-        await q(`UPDATE shipments SET current_status = 'WAITING', updated_at = $2 WHERE shipment_id = $1`, [shipmentId, now], tx);
-      } else if (event === "DOCK_IN") {
-        if (!dockId) throw new DomainError("DOCK_REQUIRED", "Choose the dock");
-        await q(`UPDATE facility_checkins SET dock_in_ts = $2, unload_start_ts = $2, actual_dock_id = $3, queue_state = 'IN_DOCK', updated_at = $2 WHERE shipment_id = $1`, [shipmentId, now, dockId], tx);
-        await q(`UPDATE shipments SET current_status = 'IN_DOCK', updated_at = $2 WHERE shipment_id = $1`, [shipmentId, now], tx);
-        await q(`UPDATE appointments SET appointment_status = 'IN_PROGRESS', updated_at = now() WHERE shipment_id = $1 AND is_current AND appointment_status = 'CONFIRMED'`, [shipmentId], tx);
-      } else if (event === "UNLOAD_DONE") {
-        await q(`UPDATE facility_checkins SET unload_end_ts = $2, gate_out_ts = $2, queue_state = 'COMPLETED', updated_at = $2 WHERE shipment_id = $1`, [shipmentId, now], tx);
-        await q(`UPDATE shipments SET current_status = 'COMPLETED', updated_at = $2 WHERE shipment_id = $1`, [shipmentId, now], tx);
-        await q(`UPDATE appointments SET appointment_status = 'COMPLETED', updated_at = now() WHERE shipment_id = $1 AND is_current AND appointment_status IN ('CONFIRMED','IN_PROGRESS')`, [shipmentId], tx);
-        await q(`UPDATE reservations SET status = 'RELEASED', released_at = now() WHERE shipment_id = $1 AND status = 'ACTIVE' AND kind = 'BOOKING'`, [shipmentId], tx);
-      } else throw new DomainError("BAD_EVENT", "Unknown event");
-      await audit(tx, { actor: `planner:${staff.userId}`, action: `CHECKIN_${event}`, entityType: "shipment", entityId: shipmentId, before, after: { event, dockId, at: now } });
-    });
+    await recordCheckin({ shipmentId, event, dockId, actor: `planner:${staff.userId}` });
     return `Recorded ${event.replace("_", " ").toLowerCase()} for ${shipmentId}.`;
   });
 }
