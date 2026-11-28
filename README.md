@@ -86,7 +86,7 @@ policy decline is retried on a fallback model rather than dropping the driver's 
 | 4. Scenario run | `outputs/scenario_run.md` (scripted) and `outputs/scenario_run_live.md` (with `--live`) |
 | 5. Integrity proof | `tests/test_concurrency.py` + the stress section of `outputs/scenario_run.md` |
 | Optional scheduling tool | `setuhaul/policy.py`, section S7 of the scenario run |
-| 1, 2, 6 (written) | `BRD_Solution_Section_Draft.md` holds the problem framing, data audit and policy |
+| 1, 2, 6 (written) | [Product and Engineering Handbook](docs/handbook/README.md): problem discovery, requirements, design decisions and client readout |
 
 ## Results (scripted run, snapshot data)
 

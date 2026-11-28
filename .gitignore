@@ -13,3 +13,5 @@ node_modules/
 !.env.example
 *.tsbuildinfo
 outputs/
+/BRD_Solution_Section_Draft.md
+/PROJECT_STATUS_PROMPT.md
