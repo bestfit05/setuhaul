@@ -70,7 +70,7 @@ There are two clocks. Dock planning and fixture ETAs use **4 August 2026, Asia/K
 
 ## AI behavior and free-demo bounds
 
-`features/demo/interpret.ts` requests structured intent and constraints; Zod validates the result before the reducer sees it. It makes at most one model call per driver turn with a timeout and no automatic model retry. The engine alone evaluates capacity, and the planner action controls commitment.
+`features/demo/interpret.ts` requests structured intent and constraints; Zod validates the result before the reducer sees it. It makes at most one model call per driver turn with a 35-second timeout and no automatic model retry. Extra reasoning is disabled for this small extraction; timeout/provider diagnostics contain only a whitelisted category and status, never provider error text. See [OpenRouter reasoning controls](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens). The engine alone evaluates capacity, and the planner action controls commitment.
 
 Public AI is permitted only for the configured OpenRouter model ending in `:free`. It has an atomic allowance of 30 attempted calls per database day across the deployment, and a session falls back after eight successful model interpretations. The general model gate also applies: credentials, `AGENT_DISABLED`, zero-cost acknowledgement and configured usage/budget settings. Provider failures, invalid output, unavailable credentials and exhausted allowances use the conservative guided interpreter. The UI displays the actual `answerMode` and `aiNote`; guided replies are not presented as live AI output.
 
