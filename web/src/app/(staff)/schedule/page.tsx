@@ -1,5 +1,5 @@
 import { q } from "@/lib/db";
-import { requireStaff } from "@/lib/staff";
+import { requireWorkspaceAccess } from "@/lib/staff";
 import { demoNow, hhmm } from "@/domain/clock";
 import { loadFacilityState } from "@/domain/feasibility";
 import { Card, FacilityPicker, Flash, PageHeader } from "@/components/ui";
@@ -15,7 +15,7 @@ function pos(d: Date) {
 
 export default async function Schedule({ searchParams }: PageProps<"/schedule">) {
   const sp = await searchParams;
-  const staff = await requireStaff();
+  const staff = await requireWorkspaceAccess();
   const facilities = await q<{ facility_id: string; facility_name: string }>(`SELECT facility_id, facility_name FROM facilities WHERE facility_id = ANY($1) ORDER BY facility_id DESC`, [staff.facilities]);
   const fid = facilities.find((f) => f.facility_id === sp.facility)?.facility_id ?? facilities[0]?.facility_id;
   if (!fid) return <p>No facility in your scope.</p>;

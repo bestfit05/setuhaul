@@ -46,7 +46,7 @@ const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
 export async function signOut() {
   await auth.api.signOut({ headers: await headers() });
-  redirect("/login");
+  redirect("/dashboard");
 }
 
 // ---------- planner ----------

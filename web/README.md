@@ -75,3 +75,9 @@ The tests run against `postgres://localhost:5432/setuhaul_test` by default (over
 | `test`, `test:race` | Vitest suites. The concurrency proof runs 100 rounds with `test:race` |
 
 Deployment, WhatsApp and AI setup are covered in the [runbook](../docs/handbook/05-runbook.md).
+
+## Public demo access
+
+Set `PUBLIC_DEMO_MODE=true` to open the dashboard, dock timeline, shipments and yard without a login. `/login` redirects to the dashboard. The public preview is read-only and never starts background jobs or permits model calls, notifications, booking changes, staff management or exports. Conversations and audit records remain staff-only.
+
+Staff sign in at `/staff/sign-in` for operational actions and settings. Existing staff accounts and role/facility scopes are unchanged. Leave public demo mode disabled for deployments containing real operational data.

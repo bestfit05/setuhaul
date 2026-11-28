@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { q } from "@/lib/db";
-import { assertShipmentScope, requireStaff } from "@/lib/staff";
+import { requireWorkspaceAccess } from "@/lib/staff";
 import { hhmm } from "@/domain/clock";
 import { findOptions, shipmentConstraints } from "@/domain/booking";
 import { loadShipment, shipmentView } from "@/domain/shipment";
@@ -12,19 +12,22 @@ export const dynamic = "force-dynamic";
 export default async function ShipmentDetail({ params, searchParams }: PageProps<"/shipments/[id]">) {
   const { id } = await params;
   const sp = await searchParams;
-  const staff = await requireStaff();
+  const staff = await requireWorkspaceAccess();
   const s = await loadShipment(id);
   if (!s) notFound();
-  try { await assertShipmentScope(staff, id); } catch { return <p role="alert">This shipment is outside your facility scope.</p>; }
+  if (!staff.facilities.includes(s.facility_id)) return <p role="alert">This shipment is outside your facility scope.</p>;
   const v = shipmentView(s);
-  const appts = await q(`SELECT a.*, d.dock_code, sl.slot_start_ts, sl.slot_end_ts FROM appointments a JOIN appointment_slots sl USING(slot_id) JOIN docks d ON d.dock_id = sl.dock_id
+  const appts = await q(`SELECT a.appointment_id, a.appointment_status, a.is_current, a.booking_source, a.replaced_appointment_id,
+                          ${staff.isDemo ? "NULL::text AS cancellation_reason" : "a.cancellation_reason"}, d.dock_code, sl.slot_start_ts, sl.slot_end_ts FROM appointments a JOIN appointment_slots sl USING(slot_id) JOIN docks d ON d.dock_id = sl.dock_id
                           WHERE a.shipment_id = $1 ORDER BY a.booked_at`, [id]);
-  const etas = await q(`SELECT * FROM eta_updates WHERE shipment_id = $1 ORDER BY created_at`, [id]);
-  const reqs = await q(`SELECT br.*, d.dock_code FROM booking_requests br LEFT JOIN docks d ON d.dock_id = br.dock_id WHERE shipment_id = $1 ORDER BY created_at`, [id]);
-  const threads = await q(`SELECT thread_id, thread_status, opened_at FROM chat_threads WHERE shipment_id = $1 ORDER BY opened_at`, [id]);
-  const docks = await q(`SELECT dock_id, dock_code FROM docks WHERE facility_id = $1 ORDER BY dock_code`, [s.facility_id]);
-  const opts = (await findOptions(id, { ...(await shipmentConstraints(id)), limit: 4 })).options;
-  const canPlan = staff.role !== "COORDINATOR";
+  const etas = await q(`SELECT declared_eta_ts, source_type, confidence_code${staff.isDemo ? "" : ", delay_reason_code, note"} FROM eta_updates WHERE shipment_id = $1 ORDER BY created_at`, [id]);
+  const reqs = await q(`SELECT br.request_id, br.request_type, br.status, br.service_start, br.service_end, d.dock_code
+                          ${staff.isDemo ? "" : ", br.requested_by, br.decision_reason"}
+                          FROM booking_requests br LEFT JOIN docks d ON d.dock_id = br.dock_id WHERE shipment_id = $1 ORDER BY created_at`, [id]);
+  const threads = staff.isDemo ? [] : await q(`SELECT thread_id, thread_status, opened_at FROM chat_threads WHERE shipment_id = $1 ORDER BY opened_at`, [id]);
+  const docks = staff.isDemo ? [] : await q(`SELECT dock_id, dock_code FROM docks WHERE facility_id = $1 ORDER BY dock_code`, [s.facility_id]);
+  const opts = staff.isDemo ? [] : (await findOptions(id, { ...(await shipmentConstraints(id)), limit: 4 })).options;
+  const canPlan = !staff.isDemo && staff.role !== "COORDINATOR";
   const backTo = `/shipments/${id}`;
   return (
     <div className="space-y-4">
@@ -59,19 +62,19 @@ export default async function ShipmentDetail({ params, searchParams }: PageProps
         </Card>
       )}
       <Card title="Appointment history">
-        <Table head={["Appointment", "Status", "Current", "Slot", "Source", "Replaces", "Reason"]}
-          rows={appts.map((a) => [a.appointment_id, <Badge key="s">{a.appointment_status}</Badge>, a.is_current ? "yes" : "no", `${a.dock_code} ${hhmm(a.slot_start_ts)}`, a.booking_source, a.replaced_appointment_id ?? "", a.cancellation_reason ?? ""])} />
+        <Table head={["Appointment", "Status", "Current", "Slot", "Source", "Replaces", ...(staff.isDemo ? [] : ["Reason"])]}
+          rows={appts.map((a) => [a.appointment_id, <Badge key="s">{a.appointment_status}</Badge>, a.is_current ? "yes" : "no", `${a.dock_code} ${hhmm(a.slot_start_ts)}`, a.booking_source, a.replaced_appointment_id ?? "", ...(staff.isDemo ? [] : [a.cancellation_reason ?? ""])])} />
       </Card>
       <Card title="Booking requests">
-        <Table head={["Request", "Type", "Status", "Slot", "By", "Decision"]}
-          rows={reqs.map((r) => [r.request_id, r.request_type, <Badge key="s">{r.status}</Badge>, r.dock_code ? `${r.dock_code} ${hhmm(r.service_start)}–${hhmm(r.service_end)}` : "", r.requested_by, r.decision_reason ?? ""])} />
+        <Table head={["Request", "Type", "Status", "Slot", ...(staff.isDemo ? [] : ["By", "Decision"])]}
+          rows={reqs.map((r) => [r.request_id, r.request_type, <Badge key="s">{r.status}</Badge>, r.dock_code ? `${r.dock_code} ${hhmm(r.service_start)}–${hhmm(r.service_end)}` : "", ...(staff.isDemo ? [] : [r.requested_by, r.decision_reason ?? ""])])} />
       </Card>
       <Card title="ETA updates">
-        <Table head={["Declared", "Source", "Confidence", "Reason", "Note"]} rows={etas.map((e) => [hhmm(e.declared_eta_ts), e.source_type, e.confidence_code, e.delay_reason_code ?? "", e.note ?? ""])} />
+        <Table head={["Declared", "Source", "Confidence", ...(staff.isDemo ? [] : ["Reason", "Note"])]} rows={etas.map((e) => [hhmm(e.declared_eta_ts), e.source_type, e.confidence_code, ...(staff.isDemo ? [] : [e.delay_reason_code ?? "", e.note ?? ""])])} />
       </Card>
-      <Card title="Conversations">
+      {!staff.isDemo && <Card title="Conversations">
         <Table head={["Thread", "Status", "Opened"]} rows={threads.map((t) => [<A key="t" href={`/inbox/${t.thread_id}`}>{t.thread_id}</A>, <Badge key="s">{t.thread_status}</Badge>, hhmm(t.opened_at)])} />
-      </Card>
+      </Card>}
     </div>
   );
 }

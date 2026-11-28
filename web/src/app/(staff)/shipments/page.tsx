@@ -1,5 +1,5 @@
 import { q } from "@/lib/db";
-import { requireStaff } from "@/lib/staff";
+import { requireWorkspaceAccess } from "@/lib/staff";
 import { hhmm } from "@/domain/clock";
 import { A, Badge, Card, FacilityPicker, Flash, PageHeader, Table } from "@/components/ui";
 
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Shipments({ searchParams }: PageProps<"/shipments">) {
   const sp = await searchParams;
-  const staff = await requireStaff();
+  const staff = await requireWorkspaceAccess();
   const facilities = await q<{ facility_id: string; facility_name: string }>(`SELECT facility_id, facility_name FROM facilities WHERE facility_id = ANY($1) ORDER BY facility_id DESC`, [staff.facilities]);
   const fid = facilities.find((f) => f.facility_id === sp.facility)?.facility_id ?? facilities[0]?.facility_id;
   const rows = await q(`SELECT v.*, s.order_reference, d.driver_name,
@@ -17,7 +17,7 @@ export default async function Shipments({ searchParams }: PageProps<"/shipments"
   return (
     <div className="space-y-4">
       <Flash params={sp} />
-      <PageHeader title="Shipments" description="Every truck heading to this facility, earliest arrival first. Click a shipment for its full history and actions."
+      <PageHeader title="Shipments" description={staff.isDemo ? "Explore trucks heading to this facility, their expected arrivals and appointment history." : "Every truck heading to this facility, earliest arrival first. Click a shipment for its full history and actions."}
         actions={<FacilityPicker facilities={facilities} current={fid} path="/shipments" />} />
       <Card>
         <Table head={["Shipment", "Driver", "Priority", "Status", "Dock needed", "Arrives", "Booking", "Yard", "Latest request"]}

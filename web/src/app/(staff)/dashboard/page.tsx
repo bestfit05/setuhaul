@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, CheckCircle2, ClipboardCheck, MessageSquareWarning, ShieldAlert, UserRound } from "lucide-react";
 import { q } from "@/lib/db";
-import { requireStaff } from "@/lib/staff";
+import { requireWorkspaceAccess } from "@/lib/staff";
 import { demoNow, hhmm } from "@/domain/clock";
 import { actionLabel, REASON_LABEL } from "@/components/status";
 import { Badge, Card, EmptyState, Flash, PageHeader, StatTile, relTime } from "@/components/ui";
@@ -10,27 +10,27 @@ export const dynamic = "force-dynamic";
 
 export default async function Dashboard({ searchParams }: PageProps<"/dashboard">) {
   const sp = await searchParams;
-  const staff = await requireStaff();
+  const staff = await requireWorkspaceAccess();
   const f = staff.facilities;
   const now = await demoNow();
 
-  const approvals = await q(`
+  const approvals = staff.isDemo ? [] : await q(`
     SELECT br.request_id, br.shipment_id, br.expires_at, s.priority_code, d.dock_code, br.service_start, br.service_end, dr.driver_name
       FROM booking_requests br JOIN shipments s USING(shipment_id) JOIN drivers dr ON dr.driver_id = s.driver_id
       LEFT JOIN docks d ON d.dock_id = br.dock_id
      WHERE br.status = 'PENDING_APPROVAL' AND br.expires_at > now() AND s.destination_facility_id = ANY($1)
      ORDER BY br.expires_at LIMIT 5`, [f]);
-  const cases = await q(`
+  const cases = staff.isDemo ? [] : await q(`
     SELECT case_id, reason_code, urgency, shipment_id, created_at, summary FROM escalation_cases
      WHERE status <> 'RESOLVED' AND (facility_id IS NULL OR facility_id = ANY($1))
      ORDER BY CASE urgency WHEN 'CRITICAL' THEN 0 WHEN 'HIGH' THEN 1 ELSE 2 END, created_at LIMIT 5`, [f]);
-  const failed = await q(`SELECT outbound_id, thread_id, status, created_at FROM outbound_messages WHERE status IN ('FAILED','BLOCKED','UNCERTAIN') ORDER BY created_at DESC LIMIT 3`);
+  const failed = staff.isDemo ? [] : await q(`SELECT outbound_id, thread_id, status, created_at FROM outbound_messages WHERE status IN ('FAILED','BLOCKED','UNCERTAIN') ORDER BY created_at DESC LIMIT 3`);
   const [stats] = await q(`
     SELECT
       (SELECT COUNT(*)::int FROM shipments WHERE destination_facility_id = ANY($1) AND current_status IN ('IN_TRANSIT','AT_GATE')) AS on_road,
       (SELECT COUNT(*)::int FROM facility_checkins WHERE facility_id = ANY($1) AND queue_state IN ('WAITING_EARLY','WAITING_LATE','WAITING_DOCK_UNAVAILABLE','CALLED_TO_DOCK')) AS in_yard,
-      (SELECT COUNT(*)::int FROM facility_checkins WHERE facility_id = ANY($1) AND dock_in_ts IS NOT NULL AND unload_end_ts IS NULL) AS on_dock,
-      (SELECT COUNT(*)::int FROM conversation_state cs JOIN chat_threads t USING(thread_id) WHERE t.thread_status NOT IN ('CLOSED','RESOLVED')) AS live_chats`, [f]);
+      (SELECT COUNT(*)::int FROM facility_checkins WHERE facility_id = ANY($1) AND dock_in_ts IS NOT NULL AND unload_end_ts IS NULL) AS on_dock`, [f]);
+  const liveChats = staff.isDemo ? 0 : (await q(`SELECT COUNT(*)::int AS count FROM conversation_state cs JOIN chat_threads t USING(thread_id) WHERE t.thread_status NOT IN ('CLOSED','RESOLVED')`))[0].count;
   const docks = await q(`
     SELECT d.dock_code, d.dock_type, f.facility_id,
            COALESCE(SUM(EXTRACT(EPOCH FROM (upper(r.during) - lower(r.during)))) FILTER (WHERE r.status = 'ACTIVE'), 0) AS booked,
@@ -39,7 +39,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
                     AND e.event_start_ts <= $2 AND (e.event_end_ts IS NULL OR e.event_end_ts > $2)) AS down
       FROM docks d JOIN facilities f ON f.facility_id = d.facility_id LEFT JOIN reservations r ON r.dock_id = d.dock_id
      WHERE d.facility_id = ANY($1) GROUP BY d.dock_id, d.dock_code, d.dock_type, f.facility_id ORDER BY f.facility_id DESC, d.dock_code`, [f, now]);
-  const recent = await q(`SELECT occurred_at, actor, action, entity_id FROM audit_events WHERE action NOT LIKE 'TOOL:%' ORDER BY audit_id DESC LIMIT 8`);
+  const recent = staff.isDemo ? [] : await q(`SELECT occurred_at, actor, action, entity_id FROM audit_events WHERE action NOT LIKE 'TOOL:%' ORDER BY audit_id DESC LIMIT 8`);
 
   const attention = approvals.length + cases.length + failed.length;
   const firstName = staff.name.split(" ")[0];
@@ -48,9 +48,21 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
     <div className="space-y-8">
       <Flash params={sp} />
       {sp.denied && <Flash params={{ error: "That page needs a different role." }} />}
-      <PageHeader title={`Good to see you, ${firstName}`}
-        description={attention ? `${attention} item${attention > 1 ? "s" : ""} need${attention > 1 ? "" : "s"} your attention.` : "You're all caught up. New driver requests will appear here."} />
+      <PageHeader title={staff.isDemo ? "Explore SetuHaul" : `Good to see you, ${firstName}`}
+        description={staff.isDemo ? "Browse the warehouse snapshot, dock capacity and shipment history in this read-only demo." : attention ? `${attention} item${attention > 1 ? "s" : ""} need${attention > 1 ? "" : "s"} your attention.` : "You're all caught up. New driver requests will appear here."} />
 
+      {staff.isDemo ? (
+        <Card title="Explore the operations workspace">
+          <p className="text-sm text-slate-600">Follow shipments from arrival to unloading, inspect dock availability, and compare the two facilities.</p>
+          <nav aria-label="Explore the demo" className="mt-4 flex flex-wrap gap-3">
+            {[["/schedule", "Dock timeline"], ["/shipments", "Shipments"], ["/yard", "Yard & docks"]].map(([href, label]) => (
+              <Link key={href} href={href} className="inline-flex items-center gap-2 rounded-lg bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-100">
+                {label}<ArrowRight aria-hidden className="h-4 w-4" />
+              </Link>
+            ))}
+          </nav>
+        </Card>
+      ) : (
       <section aria-labelledby="attention">
         <h2 id="attention" className="mb-3 text-sm font-semibold text-slate-900">Needs your attention</h2>
         {!attention ? (
@@ -99,16 +111,19 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
           </ul>
         )}
       </section>
+      )}
 
       <section aria-label="Today at a glance" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="Trucks on the road" value={stats.on_road} hint="heading to your docks" href="/shipments" tone="info" />
         <StatTile label="Waiting in the yard" value={stats.in_yard} hint="checked in, no dock yet" href="/yard" tone={stats.in_yard ? "warning" : "neutral"} />
         <StatTile label="Unloading now" value={stats.on_dock} hint="trucks on a dock" href="/yard" tone="success" />
-        <StatTile label="Active conversations" value={stats.live_chats} hint="with drivers" href="/inbox" icon={UserRound} />
+        {staff.isDemo
+          ? <StatTile label="Dock doors" value={docks.length} hint="across both demo facilities" href="/schedule" />
+          : <StatTile label="Active conversations" value={liveChats} hint="with drivers" href="/inbox" icon={UserRound} />}
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-5">
-        <div className="lg:col-span-3">
+      <div className={staff.isDemo ? "grid gap-6" : "grid gap-6 lg:grid-cols-5"}>
+        <div className={staff.isDemo ? undefined : "lg:col-span-3"}>
           <Card title="Dock load today" subtitle="Share of each dock's slot time already booked or held" actions={<Link href="/schedule" className="text-sm font-medium text-indigo-700 hover:underline">Open timeline</Link>}>
             <ul className="space-y-3">
               {docks.map((d) => {
@@ -127,7 +142,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
             </ul>
           </Card>
         </div>
-        <div className="lg:col-span-2">
+        {!staff.isDemo && <div className="lg:col-span-2">
           <Card title="Recent activity" actions={<Link href="/audit" className="text-sm font-medium text-indigo-700 hover:underline">View all</Link>}>
             <ol className="space-y-3">
               {recent.map((r, i) => (
@@ -141,7 +156,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
               ))}
             </ol>
           </Card>
-        </div>
+        </div>}
       </div>
     </div>
   );
