@@ -1,0 +1,42 @@
+ ✓ tests/concurrency.test.ts > integrity under concurrency > 10 drivers request the same slot at once: exactly one wins (50 rounds) 19039ms
+ ✓ tests/concurrency.test.ts > integrity under concurrency > approval racing expiry: exactly one outcome, consistent state 19281ms
+ ✓ tests/concurrency.test.ts > integrity under concurrency > approval racing driver withdrawal: one wins, never both 17853ms
+ ✓ tests/concurrency.test.ts > integrity under concurrency > pool really used separate connections 347ms
+ ✓ tests/conversation.test.ts > conversation via guided fallback (no model) > Hinglish delay -> shipment disambiguation -> options -> pending request -> planner approval -> notified 414ms
+ ✓ tests/conversation.test.ts > conversation via guided fallback (no model) > Hindi (Devanagari) message gets Hindi replies 361ms
+ ✓ tests/conversation.test.ts > conversation via guided fallback (no model) > explicit language switch is kept 356ms
+ ✓ tests/conversation.test.ts > conversation via guided fallback (no model) > duplicate provider message id is processed once 356ms
+ ✓ tests/conversation.test.ts > conversation via guided fallback (no model) > unknown sender learns nothing about shipments 347ms
+ ✓ tests/conversation.test.ts > conversation via guided fallback (no model) > human takeover silences the bot 362ms
+ ✓ tests/conversation.test.ts > conversation via guided fallback (no model) > no feasible slot (SHP1015) escalates with a complete case 361ms
+ ✓ tests/conversation.test.ts > conversation via guided fallback (no model) > cancelled shipment (SHP1019 / DRV008) offers nothing 351ms
+ ✓ tests/conversation.test.ts > conversation via model (scripted fake client) > 'the second one' resolves against the persisted options actually shown 368ms
+ ✓ tests/conversation.test.ts > conversation via model (scripted fake client) > prompt injection cannot act on another driver's shipment 357ms
+ ✓ tests/conversation.test.ts > conversation via model (scripted fake client) > stale selection is refreshed, not booked 371ms
+ ✓ tests/conversation.test.ts > conversation via model (scripted fake client) > model failure falls back to the guided flow 356ms
+ ✓ tests/conversation.test.ts > conversation via model (scripted fake client) > an older message cannot override a newer ETA 357ms
+ ✓ tests/booking.test.ts > booking lifecycle > request -> planner approval replaces APT1006 and keeps history 381ms
+ ✓ tests/booking.test.ts > booking lifecycle > showing options never creates holds 356ms
+ ✓ tests/booking.test.ts > booking lifecycle > rejection needs a reason and leaves the old booking 361ms
+ ✓ tests/booking.test.ts > booking lifecycle > a requested interval is not offered to another truck, and a second request conflicts 356ms
+ ✓ tests/booking.test.ts > booking lifecycle > expired request no longer blocks capacity even before any cleanup job, and approval after expiry fails 356ms
+ ✓ tests/booking.test.ts > booking lifecycle > an outage logged after the request makes approval a CONFLICT, not a forced booking 362ms
+ ✓ tests/booking.test.ts > booking lifecycle > a newer selection supersedes the shipment's previous pending request 356ms
+ ✓ tests/booking.test.ts > booking lifecycle > idempotency key returns the same request on retry 355ms
+ ✓ tests/booking.test.ts > booking lifecycle > planner alternative returns to driver; acceptance commits, withdrawal releases 373ms
+ ✓ tests/booking.test.ts > booking lifecycle > cancellation of a confirmed appointment requires planner approval 353ms
+ ✓ tests/booking.test.ts > booking lifecycle > 75-min booking reserves the full 75-min interval on one dock 359ms
+ ✓ tests/booking.test.ts > booking lifecycle > database refuses overlapping active intervals even if application checks are bypassed 353ms
+ ✓ tests/notifications.test.ts > failed notification recovery > a failed confirmation message does not roll back or duplicate the booking; resend re-queues text only 416ms
+ ✓ tests/notifications.test.ts > failed notification recovery > WhatsApp send without configuration is BLOCKED, never reported as sent 363ms
+ ✓ tests/feasibility.test.ts > feasibility against seeded fixtures > SHP1010 reefer load only gets reefer dock D5 13ms
+ ✓ tests/feasibility.test.ts > feasibility against seeded fixtures > SHP1016 heavy 31t load only gets heavy dock D6 3ms
+ ✓ tests/feasibility.test.ts > feasibility against seeded fixtures > SHP1015 reefer at 18:30 has no feasible slot (D5 maintenance 18:00-22:00) 3ms
+ ✓ tests/feasibility.test.ts > feasibility against seeded fixtures > SHP1009 75-min unload uses two consecutive 60-min slots, never just one 3ms
+ ✓ tests/feasibility.test.ts > feasibility against seeded fixtures > SHP1006 options start after ETA 11:20 + 30 min buffer and on standard docks 3ms
+ ✓ tests/feasibility.test.ts > feasibility against seeded fixtures > D3 is excluded during its breakdown (DEVT001 09:15-13:00) 2ms
+ ✓ tests/feasibility.test.ts > feasibility against seeded fixtures > driver latest-finish constraint is respected 2ms
+ ✓ tests/feasibility.test.ts > feasibility against seeded fixtures > no new start after 21:00 (RULE005) 2ms
+ ✓ tests/feasibility.test.ts > feasibility against seeded fixtures > SHP1019 cancelled shipment gets nothing 1ms
+ ✓ tests/feasibility.test.ts > feasibility against seeded fixtures > D2 is still physically occupied by SHP1002 (unload overrun), so nothing starts on D2 at 09:40 3ms
+ ✓ tests/feasibility.test.ts > feasibility against seeded fixtures > APT1008 cancellation frees D2 10:00 for SHP1004 waiting in the yard 3ms
