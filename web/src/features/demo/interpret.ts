@@ -124,6 +124,9 @@ export function reconcileInterpretation(model: Interpretation, guided: Interpret
   const clearArrival = ACTS_ON_ARRIVAL.includes(guided.intent) && !!guided.eta && !guided.clarification;
   if (!clearArrival) return model;
   const value = { ...model, eta: model.eta ?? guided.eta, earliest: model.earliest ?? guided.earliest };
+  // The parser found an unambiguous HH:MM arrival and raised no question of its own (it does flag real
+  // ambiguity, such as a bare "leave by 5"), so a model question like "Is 11:10 AM or PM?" only stalls the driver.
+  if (model.intent !== "HUMAN") value.clarification = null;
   if (!ACTS_ON_ARRIVAL.includes(model.intent) && model.intent !== "HUMAN") {
     value.intent = guided.intent;
     value.choice = null;

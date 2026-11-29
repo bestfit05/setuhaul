@@ -36,6 +36,15 @@ describe("reconciling the free model with the conservative parser", () => {
     ).toBe("HUMAN");
   });
 
+  it("drops a needless AM/PM question when the arrival time is explicit (seen in production)", () => {
+    const guided = guidedInterpret("I will reach at 11:10. Please find me a slot.", "en", false);
+    const result = reconcileInterpretation(
+      modelSays({ intent: "REPORT_DELAY", eta: "11:10", confidence: "MEDIUM", clarification: "Is 11:10 AM or PM?" }),
+      guided,
+    );
+    expect(result).toMatchObject({ intent: "REPORT_DELAY", eta: "11:10", clarification: null });
+  });
+
   it("leaves the model alone when the message is fuzzy", () => {
     const fuzzy = guidedInterpret("Repair may take two hours", "en", false);
     const model = modelSays({ intent: "REPORT_DELAY", clarification: "When will you reach the gate?" });
