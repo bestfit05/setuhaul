@@ -1,0 +1,80 @@
+SETUHAUL - WHAT'S IN THIS FOLDER
+Tushar Verma - FDE Academy Hackathon
+
+SetuHaul helps a late truck driver get a new unloading time at the warehouse
+just by sending a WhatsApp message, in English, Hindi or Hinglish. It only
+offers times that really work, a manager approves with one click, and two
+trucks can never be given the same door at the same time.
+
+Try it live:   https://setuhaul-ops.vercel.app   (click "Demo studio", no login)
+Source code:   https://github.com/bestfit05/setuhaul
+
+
+START HERE
+----------
+SUBMISSION.pdf
+    All my answers to the submission form on one document, with clickable
+    links to everything at the top. Read this first.
+
+setuhaul-scenarios.mp4
+    A 2 minute 42 second video of the app working, recorded on the live site.
+    It shows five situations:
+      0:08  A late driver gets a new time and the manager approves it
+      0:37  The same thing in Hindi
+      0:58  Two late trucks want the same time: the first one gets it,
+            the second is offered other times
+      1:40  Nothing is free today, so a person takes over and offers
+            tomorrow morning
+      2:14  A door breaks before approval, so the booking is safely refused
+
+SetuHaul-deck.pdf
+    The presentation (25 slides). It tells the story from the problem to
+    the solution to the proof, in plain language.
+
+
+MORE DETAIL
+-----------
+SUBMISSION.md
+    The same answers as SUBMISSION.pdf, as plain text.
+
+README.md
+    A short overview of the project: what it does, how it works, how to try it.
+
+run.sh
+    One command that sets up and starts the app on your own computer
+    (needs Node 22+ and PostgreSQL 17). Run it with:  ./run.sh
+
+
+docs/ FOLDER
+------------
+01-PRD.md
+    The main product document. It explains the problem, what the product
+    must do, how the solution works for each person, and all 36 situations
+    we tested.
+
+02-Implementation.md
+    How it is built: the design, how the AI is used, the safety rules,
+    the database and how it is deployed.
+
+A0-problem-discovery-notes.md
+    What we found when we studied the problem and the warehouse data,
+    including 12 data issues and the query that finds each one.
+
+A4-verification-and-readout.md
+    The proof: test results, the list of decisions we made and why
+    (decision register), and a one-page summary for the client.
+
+audit.sql
+    The database queries that find the 12 data issues.
+
+concurrency.test.ts
+    The "no double booking" test: 10 trucks ask for the same time at
+    the same moment, repeated 50 times.
+
+integrity-run-2026-11-29.txt
+    The result of that test: 500 requests, 50 bookings (one per round),
+    0 double bookings.
+
+
+All links in these files also work on GitHub:
+https://github.com/bestfit05/setuhaul
