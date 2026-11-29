@@ -3,6 +3,7 @@
 import { useState } from "react";
 import {
   CalendarCheck2,
+  CalendarPlus,
   Check,
   Clock3,
   FlaskConical,
@@ -36,23 +37,27 @@ export function PlannerPanel({ view, busy, onCommand }: PlannerPanelProps) {
   );
 }
 
-function ApprovalCard({ view, busy, onCommand }: PlannerPanelProps) {
-  const [reason, setReason] = useState("");
-  const request = view.request;
-  const pending = request?.status === "PENDING_APPROVAL";
+const dayOf = (iso: string) => new Date(new Date(iso).getTime() + 330 * 60_000).toISOString().slice(0, 10);
 
-  async function reject(event: React.FormEvent<HTMLFormElement>) {
+/** Planner desk: every request waiting on the planner, across all drivers, plus cases that need a person. */
+function ApprovalCard({ view, busy, onCommand }: PlannerPanelProps) {
+  const [rejecting, setRejecting] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+  const tomorrow = (iso: string) => dayOf(iso) !== view.today;
+  const offerable = view.cases.filter((c) => c.nextDay && !c.offered);
+  const attention = view.queue.length + offerable.length;
+  const bookingDay = view.booking && tomorrow(view.booking.start) ? dayOf(view.booking.start) : null;
+
+  async function reject(event: React.FormEvent<HTMLFormElement>, requestId: string) {
     event.preventDefault();
-    if (
-      request &&
-      reason.trim() &&
-      (await onCommand({ action: "reject", requestId: request.id, reason: reason.trim() }))
-    )
+    if (reason.trim() && (await onCommand({ action: "reject", requestId, reason: reason.trim() }))) {
       setReason("");
+      setRejecting(null);
+    }
   }
 
   return (
-    <section className="demo-desk" data-attention={pending || undefined} aria-labelledby="planner-heading">
+    <section className="demo-desk" data-attention={attention > 0 || undefined} aria-labelledby="planner-heading">
       <header className="demo-desk-header">
         <span className="demo-desk-icon">
           <CalendarCheck2 aria-hidden className="h-4 w-4" />
@@ -61,94 +66,135 @@ function ApprovalCard({ view, busy, onCommand }: PlannerPanelProps) {
           <h2 id="planner-heading" className="demo-desk-title">
             Planner desk
           </h2>
-          <p className="demo-desk-subtitle">Jaipur warehouse · approves every change</p>
+          <p className="demo-desk-subtitle">Every driver’s request lands here · nothing books without you</p>
         </div>
-        {pending && <span className="demo-pulse">Needs you</span>}
+        {attention > 0 && <span className="demo-pulse">{attention} waiting</span>}
       </header>
 
-      <div className="p-5">
-        {!request ? (
+      <div className="space-y-3 p-5">
+        {attention === 0 && (
           <div className="demo-desk-empty">
             <Clock3 aria-hidden className="h-5 w-5 text-slate-400" />
-            <p>Nothing to approve yet. When the driver picks a slot, it appears here.</p>
-          </div>
-        ) : (
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-slate-500">Request {request.id}</span>
-              <Badge>{request.status}</Badge>
-            </div>
-            <p className="mt-3 text-2xl font-semibold tracking-tight text-slate-900">
-              {dockTime(request.option.start)} – {dockTime(request.option.end)}
-              <span className="ml-2 text-sm font-medium text-slate-500">{request.option.dock_code}</span>
-            </p>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{request.option.why}</p>
-            {pending && (
-              <p className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800">
-                <Timer aria-hidden className="h-3.5 w-3.5" />
-                Held until {dockTime(request.expiresAt)} IST
-              </p>
-            )}
-            {request.decision && (
-              <p role="status" className="mt-3 rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-slate-700">
-                {request.decision}
-              </p>
-            )}
-
-            {pending && (
-              <div className="mt-5 space-y-3">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void onCommand({ action: "approve", requestId: request.id })}
-                  className={`${successButton} w-full`}
-                >
-                  <Check aria-hidden className="h-4 w-4" />
-                  Approve slot
-                </button>
-                <form onSubmit={reject} className="flex gap-2">
-                  <label htmlFor="reject-reason" className="sr-only">
-                    Reason for rejecting
-                  </label>
-                  <input
-                    id="reject-reason"
-                    value={reason}
-                    onChange={(event) => setReason(event.target.value)}
-                    maxLength={160}
-                    placeholder="Reason, e.g. dock needed for priority load"
-                    required
-                    disabled={busy}
-                    className={panelInput}
-                  />
-                  <button type="submit" disabled={busy || !reason.trim()} className={`${secondaryButton} shrink-0`}>
-                    <X aria-hidden className="h-4 w-4" />
-                    Reject
-                  </button>
-                </form>
-                <p className="text-xs leading-relaxed text-slate-500">
-                  Approving re-checks all rules first, so an outage or a competing truck can still stop it.
-                </p>
-              </div>
-            )}
+            <p>Nothing to decide. When any driver picks a slot, it appears here.</p>
           </div>
         )}
 
+        {view.queue.map((item) => {
+          const mine = item.driverId === view.driverId;
+          const held = item.status === "PENDING_APPROVAL";
+          return (
+            <div key={item.requestId} className="demo-queue-item" data-mine={mine || undefined}>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-sm font-semibold text-slate-900">{item.driverName}</p>
+                <span className="text-xs text-slate-500">{item.shipmentId}</span>
+                {mine && <span className="demo-tag">Playing</span>}
+                <span className="ml-auto">
+                  <Badge tone={held ? "warning" : "accent"}>{held ? "Held" : "Offered to driver"}</Badge>
+                </span>
+              </div>
+              <p className="mt-1.5 text-lg font-semibold tracking-tight text-slate-900">
+                {dockTime(item.option.start)} – {dockTime(item.option.end)}
+                <span className="ml-2 text-sm font-medium text-slate-500">
+                  {item.option.dock_code}
+                  {tomorrow(item.option.start) ? " · tomorrow" : ""}
+                </span>
+              </p>
+              <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-amber-700">
+                <Timer aria-hidden className="h-3.5 w-3.5" />
+                {held ? "Held" : "Offer open"} until {dockTime(item.expiresAt)} IST
+              </p>
+              {held &&
+                (rejecting === item.requestId ? (
+                  <form onSubmit={(e) => void reject(e, item.requestId)} className="mt-3 flex gap-2">
+                    <label htmlFor={`reject-${item.requestId}`} className="sr-only">
+                      Reason for rejecting
+                    </label>
+                    <input
+                      id={`reject-${item.requestId}`}
+                      autoFocus
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
+                      maxLength={160}
+                      placeholder="Reason, e.g. dock needed for a priority load"
+                      required
+                      disabled={busy}
+                      className={panelInput}
+                    />
+                    <button type="submit" disabled={busy || !reason.trim()} className={`${secondaryButton} shrink-0`}>
+                      <X aria-hidden className="h-4 w-4" />
+                      Reject
+                    </button>
+                  </form>
+                ) : (
+                  <div className="mt-3 flex gap-2">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void onCommand({ action: "approve", requestId: item.requestId })}
+                      className={`${successButton} flex-1`}
+                    >
+                      <Check aria-hidden className="h-4 w-4" />
+                      Approve
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setRejecting(item.requestId)}
+                      className={secondaryButton}
+                    >
+                      Reject…
+                    </button>
+                  </div>
+                ))}
+            </div>
+          );
+        })}
+
+        {offerable.map((c) => (
+          <div key={c.id} className="demo-queue-item" data-case>
+            <div className="flex flex-wrap items-center gap-2">
+              <ShieldAlert aria-hidden className="h-4 w-4 text-amber-600" />
+              <p className="text-sm font-semibold text-slate-900">{c.driverName}</p>
+              <span className="text-xs text-slate-500">{c.shipmentId}</span>
+              <span className="ml-auto">
+                <Badge tone="warning">No slot today</Badge>
+              </span>
+            </div>
+            <p className="mt-1.5 text-sm text-slate-700">
+              Earliest safe slot tomorrow:{" "}
+              <b>
+                {c.nextDay!.dock_code} {dockTime(c.nextDay!.start)}–{dockTime(c.nextDay!.end)}
+              </b>
+            </p>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void onCommand({ action: "offerNextDay", driverId: c.driverId })}
+              className={`${primaryButton} mt-3 w-full`}
+            >
+              <CalendarPlus aria-hidden className="h-4 w-4" />
+              Offer tomorrow’s slot to {c.driverName.split(" ")[0]}
+            </button>
+          </div>
+        ))}
+
         {view.booking && (
-          <div className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3">
             <div>
-              <p className="text-xs font-medium text-emerald-800">Confirmed appointment</p>
+              <p className="text-xs font-medium text-emerald-800">
+                {view.drivers.find((d) => d.active)?.name ?? "Driver"} · current appointment
+              </p>
               <p className="mt-0.5 text-sm font-semibold text-slate-900">
                 {view.booking.dock} · {dockTime(view.booking.start)} – {dockTime(view.booking.end)}
+                {bookingDay ? " · tomorrow" : ""}
               </p>
             </div>
             <Check aria-hidden className="h-5 w-5 text-emerald-600" />
           </div>
         )}
-        {view.booking && pending && (
-          <p className="mt-2 text-xs text-slate-500">
-            The current appointment stays in place until the replacement is approved.
-          </p>
-        )}
+        <a className="demo-board-link" href={`/schedule?source=sandbox${bookingDay ? `&date=${bookingDay}` : ""}`}>
+          See it on the Dock planner{bookingDay ? " (tomorrow)" : ""} →
+        </a>
       </div>
     </section>
   );

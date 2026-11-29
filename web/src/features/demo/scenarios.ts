@@ -132,9 +132,38 @@ export const DEMO_SCENARIOS = [
     description: "Escalate, take over as the coordinator, and pause automated replies.",
     stories: ["US-5.3"],
   },
+  {
+    id: "rush",
+    title: "Two trucks, same time",
+    category: "Contention",
+    shipmentId: "SHP1012",
+    driverId: "DRV012",
+    language: "en",
+    sample: "I will reach at 11:10. Please find me a slot.",
+    description: "Two drivers report the same arrival. Play both: the first hold wins, the second gets fresh options.",
+    stories: ["US-3.2", "US-3.3"],
+    companions: [{ driverId: "DRV014", sample: "Traffic jam on the highway, reaching at 11:10. Need a new slot." }],
+  },
+  {
+    id: "tomorrow",
+    title: "Rebook to tomorrow",
+    category: "Planning",
+    shipmentId: "SHP1015",
+    driverId: "DRV015",
+    language: "en",
+    sample: "I will reach at 20:30 tonight with the reefer load.",
+    description:
+      "Nothing safe is left today. The planner offers tomorrow’s first reefer slot and the next-day plan updates.",
+    stories: ["US-5.1", "US-5.2"],
+  },
 ] as const;
 
 export type DemoScenario = (typeof DEMO_SCENARIOS)[number];
+
+/** Other drivers a scenario starts with, and the message each would send. */
+export function scenarioCompanions(scenario: DemoScenario): readonly { driverId: string; sample: string }[] {
+  return "companions" in scenario ? scenario.companions : [];
+}
 export function getDemoScenario(id: string): DemoScenario {
   return DEMO_SCENARIOS.find((scenario) => scenario.id === id) ?? DEMO_SCENARIOS[0];
 }

@@ -35,6 +35,7 @@ export function searchInState(
     const slots = state.slotsByDock.get(dockId) ?? [];
     slots.forEach((slot, index) => {
       if (slot.end <= earliest) return;
+      if (input.notAfter && slot.start >= input.notAfter) return;
       const evaluation = evaluateCandidate(
         state,
         shipment,

@@ -8,6 +8,7 @@ import { journeySteps, nextStep, suggestions } from "../guidance";
 import { DEMO_SCENARIOS, getDemoScenario } from "../scenarios";
 import type { DemoCommand, DemoLanguage, DemoView } from "../types";
 import { DriverPanel } from "./driver-panel";
+import { DriverSwitcher } from "./driver-switcher";
 import { EnginePanel } from "./engine-panel";
 import { JourneyProgress, NextStepBanner } from "./journey";
 import { PlannerPanel } from "./planner-panel";
@@ -27,6 +28,9 @@ const PENDING_COPY: Partial<Record<NonNullable<Pending>, string>> = {
   send: "The assistant is reading the message and checking every dock…",
   select: "Holding the slot…",
   approve: "Re-checking all rules before confirming…",
+  driver: "Switching driver…",
+  offerNextDay: "Checking tomorrow’s slot is still safe…",
+  respondProposal: "Re-checking and booking…",
 };
 
 /**
@@ -124,9 +128,11 @@ function DemoSession({ initialScenario }: { initialScenario?: string }) {
             </p>
           </section>
 
+          <DriverSwitcher drivers={view.drivers} busy={busy} onCommand={send} />
+
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
             <DriverPanel
-              key={`driver-${view.scenarioId}`}
+              key={`driver-${view.scenarioId}-${view.driverId}`}
               view={view}
               busy={busy}
               suggestions={suggestions(view, scenario.sample)}

@@ -2,6 +2,7 @@
 
 import {
   Ban,
+  CalendarClock,
   Clock,
   Languages,
   MessagesSquare,
@@ -12,6 +13,7 @@ import {
   Swords,
   Truck,
   UserRound,
+  Users,
   Weight,
   type LucideIcon,
 } from "lucide-react";
@@ -30,9 +32,11 @@ const STORY_ICON: Record<DemoScenario["id"], LucideIcon> = {
   outage: ShieldAlert,
   cancelled: Ban,
   human: UserRound,
+  rush: Users,
+  tomorrow: CalendarClock,
 };
 
-const FEATURED: DemoScenario["id"][] = ["delay", "hindi", "no-slot", "competition"];
+const FEATURED: DemoScenario["id"][] = ["delay", "rush", "tomorrow", "hindi"];
 
 interface StoryPickerProps {
   selectedId: string;

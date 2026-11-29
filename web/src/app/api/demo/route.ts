@@ -34,14 +34,14 @@ export async function GET(req: NextRequest) {
     const record =
       existing ?? (await createDemo(getDemoScenario(req.nextUrl.searchParams.get("scenario") ?? "delay").id));
     const response = json(demoView(record.state));
-    if (!existing)
-      response.cookies.set(COOKIE, record.state.sessionId, {
-        httpOnly: true,
-        sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
-        maxAge: 7200,
-        path: "/api/demo",
-      });
+    // Site-wide path so the Planner, Shipments and Yard pages can show this sandbox; refreshed on every load.
+    response.cookies.set(COOKIE, record.state.sessionId, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 7200,
+      path: "/",
+    });
     return response;
   } catch (error) {
     return failure(error);

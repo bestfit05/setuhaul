@@ -35,6 +35,12 @@ function view(overrides: Partial<DemoView> = {}): DemoView {
     escalation: null,
     trace: [],
     turnCount: 0,
+    driverId: "DRV012",
+    drivers: [],
+    queue: [],
+    cases: [],
+    today: "2026-08-04",
+    sample: SAMPLE,
     ...overrides,
   };
 }

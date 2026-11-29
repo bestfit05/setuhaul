@@ -70,7 +70,22 @@ const optionLetter = (index: number) => String.fromCharCode(65 + index);
 export function nextStep(view: DemoView, scenarioSample: string): NextStep {
   const options = view.analysis?.options ?? [];
   const status = view.request?.status;
+  const opening = view.sample || scenarioSample;
   const driverHasSpoken = view.messages.some((message) => message.role === "DRIVER");
+  const me = view.drivers.find((d) => d.active);
+  const others = view.drivers.filter((d) => !d.active);
+  // Scenario companions start parked; once one has spoken but not held, they can be the next to play.
+  const idleCompanion = others.find(
+    (d) => d.state === "IDLE" && (view.queue.length > 0 || driverHasSpoken) && isCompanion(view, d.driverId),
+  );
+  const othersWaitingToPick = others.find((d) => d.state === "TALKING");
+  const otherQueued = view.queue.find((q) => q.driverId !== view.driverId && q.status === "PENDING_APPROVAL");
+  const switchTo = (driver: { driverId: string; name: string }, title: string, detail: string): NextStep => ({
+    actor: "driver",
+    title,
+    detail,
+    action: { label: `Play ${driver.name.split(" ")[0]}`, command: { action: "driver", driverId: driver.driverId } },
+  });
 
   if (view.mode === "HUMAN") {
     return {
@@ -87,32 +102,66 @@ export function nextStep(view: DemoView, scenarioSample: string): NextStep {
       detail: "This driver has more than one trip today. Tap the shipment the driver means.",
     };
   }
+  if (status === "PROPOSED_TO_DRIVER" && view.request) {
+    return {
+      actor: "driver",
+      title: "The planner offered a slot tomorrow — answer as the driver",
+      detail:
+        "Accepting books it straight away (rules are re-checked). Then open tomorrow on the Dock planner to see it.",
+      action: { label: "Accept tomorrow’s slot", command: { action: "respondProposal", accept: true } },
+    };
+  }
+  if (view.escalation?.nextDay && status !== "APPROVED") {
+    const when = view.escalation.nextDay;
+    return {
+      actor: "planner",
+      title: "Nothing fits today — offer tomorrow’s first safe slot",
+      detail: `The engine found ${when.dock_code} ${clock(when.start)}–${clock(when.end)} tomorrow. Moving a truck to another day is a planner’s call, and the driver must agree.`,
+      action: { label: "Offer tomorrow’s slot", command: { action: "offerNextDay", driverId: view.driverId } },
+    };
+  }
   if (!driverHasSpoken) {
     return {
       actor: "driver",
-      title: "Start as the driver",
+      title: me ? `Start as ${me.name}` : "Start as the driver",
       detail: "Send the driver's WhatsApp message. You can also tap a suggestion or type your own.",
-      action: { label: "Send driver message", command: { action: "send", text: scenarioSample } },
-    };
-  }
-  if (status === "APPROVED") {
-    return {
-      actor: "done",
-      title: "Done — the new slot is confirmed",
-      detail:
-        "The planner approved it and the driver got the confirmation. Next, see what happens when no slot is safe.",
-      action: {
-        label: "Try a harder situation",
-        command: { action: "reset", scenarioId: view.scenarioId === "no-slot" ? "competition" : "no-slot" },
-      },
+      action: { label: "Send driver message", command: { action: "send", text: opening } },
     };
   }
   if (status === "PENDING_APPROVAL" && view.request) {
+    if (othersWaitingToPick)
+      return switchTo(
+        othersWaitingToPick,
+        `Now go back to ${othersWaitingToPick.name}`,
+        "This driver just took a slot the other was also offered. Try picking it as them: the engine will refuse it and offer fresh options.",
+      );
     return {
       actor: "planner",
       title: "Now switch hats: approve as the planner",
       detail: "The slot is held for a short time. Approving re-checks every rule before it is booked.",
       action: { label: "Approve the slot", command: { action: "approve", requestId: view.request.id } },
+    };
+  }
+  if (status === "APPROVED") {
+    if (otherQueued)
+      return {
+        actor: "planner",
+        title: `One more decision: ${otherQueued.driverName}`,
+        detail: `${otherQueued.driverName} is holding ${otherQueued.option.dock_code} ${clock(otherQueued.option.start)}. Approve it to finish the plan.`,
+        action: {
+          label: `Approve ${otherQueued.driverName.split(" ")[0]}`,
+          command: { action: "approve", requestId: otherQueued.requestId },
+        },
+      };
+    return {
+      actor: "done",
+      title: "Done — the plan is updated everywhere",
+      detail:
+        "The driver is confirmed, and the Dock planner, Shipments and Yard boards now show this booking. Open the planner, or try another situation.",
+      action: {
+        label: "Try a harder situation",
+        command: { action: "reset", scenarioId: view.scenarioId === "rush" ? "tomorrow" : "rush" },
+      },
     };
   }
   if (view.escalation && !options.length) {
@@ -130,6 +179,12 @@ export function nextStep(view: DemoView, scenarioSample: string): NextStep {
       detail: "The assistant needs a clear arrival time before it can look for slots. Tap a suggested answer.",
     };
   }
+  if (options.length && idleCompanion)
+    return switchTo(
+      idleCompanion,
+      `Now play ${idleCompanion.name}: same arrival time`,
+      "A second driver is late too. Both see the same free slots — whoever is held first gets it.",
+    );
   if (options.length) {
     const first = options[0];
     const retry = status === "REJECTED" || status === "EXPIRED" || status === "CONFLICT";
@@ -148,6 +203,20 @@ export function nextStep(view: DemoView, scenarioSample: string): NextStep {
     title: "Keep the conversation going",
     detail: "Reply as the driver, or tap one of the suggestions under the chat.",
   };
+}
+
+const clock = (iso: string) =>
+  new Date(iso).toLocaleTimeString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+
+/** Drivers a scenario starts with besides the main one (they are parked, idle, and listed first). */
+function isCompanion(view: DemoView, driverId: string): boolean {
+  const index = view.drivers.findIndex((d) => d.driverId === driverId);
+  return index >= 0 && index < 2 && view.scenarioId === "rush";
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -202,7 +271,13 @@ export function suggestions(view: DemoView, scenarioSample: string): Suggestion[
 
   if (view.mode === "HUMAN") return [send(phrase.status), send(phrase.thanks)];
   if (view.shipmentsToChoose.length && !view.shipment) return [];
-  if (!view.messages.length) return dedupe([send(scenarioSample), send(phrase.traffic), send(phrase.later)]);
+  if (status === "PROPOSED_TO_DRIVER")
+    return [
+      { label: "Yes, book tomorrow’s slot", command: { action: "respondProposal", accept: true } },
+      { label: "No, call me", command: { action: "respondProposal", accept: false } },
+    ];
+  if (!view.messages.length)
+    return dedupe([send(view.sample || scenarioSample), send(phrase.traffic), send(phrase.later)]);
   if (status === "APPROVED") return [send(phrase.thanks), send(phrase.status)];
   if (status === "PENDING_APPROVAL") return [send(phrase.status)];
   if (view.interpretation?.clarification && !options.length) return [send(phrase.arrival), send(phrase.person)];

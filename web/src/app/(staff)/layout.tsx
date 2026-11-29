@@ -53,7 +53,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     {
       title: "Operations",
       items: [
-        { href: "/schedule", label: "Dock timeline" },
+        { href: "/schedule", label: "Dock planner" },
         { href: "/shipments", label: "Shipments" },
         { href: "/yard", label: "Yard & docks" },
       ],

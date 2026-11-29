@@ -1,203 +1,231 @@
-import { Clock3, Hourglass, Truck, Warehouse } from "lucide-react";
+import Link from "next/link";
+import { CircleDot, Clock3, Hourglass, Lock, Truck, Warehouse } from "lucide-react";
 import { q } from "@/lib/db";
 import { requireWorkspaceAccess } from "@/lib/staff";
-import { demoNow, hhmm } from "@/domain/clock";
 import { dockEventAction, recordCheckinAction } from "@/app/actions";
-import { A, Badge, Btn, Card, EmptyState, FacilityPicker, Flash, PageHeader, Table, inputCls } from "@/components/ui";
-import { OperationalSummary, WorkspaceNote } from "@/features/operations/workspace";
+import { Btn, EmptyState, Flash, inputCls } from "@/components/ui";
+import { loadBoard } from "@/features/operations/board-source";
+import type { Board, YardTruck } from "@/features/operations/board";
+import { BoardHeader, LoadChip, StatRow, boardHref, time } from "@/features/operations/components/board-chrome";
 
 export const dynamic = "force-dynamic";
+
+/** Yard & docks: what is physically happening right now, and who is next. */
 export default async function Yard({ searchParams }: PageProps<"/yard">) {
   const sp = await searchParams;
-  const staff = await requireWorkspaceAccess();
-  const facilities = await q<{ facility_id: string; facility_name: string }>(
-    `SELECT facility_id,facility_name FROM facilities WHERE facility_id=ANY($1) ORDER BY facility_id DESC`,
-    [staff.facilities],
-  );
-  const fid = facilities.find((f) => f.facility_id === sp.facility)?.facility_id ?? facilities[0]?.facility_id;
-  if (!fid)
-    return <EmptyState title="No facility available" body="Ask an administrator to assign your facility access." />;
-  const back = `/yard?facility=${fid}`;
-  const now = await demoNow();
-  const queue = await q(
-    `SELECT v.*,d.driver_name FROM v_current_facility_queue v JOIN drivers d USING(driver_id) WHERE v.facility_id=$1 ORDER BY queue_position NULLS LAST,gate_in_ts`,
-    [fid],
-  );
-  const inDock = await q(
-    `SELECT c.*,d.dock_code,s.expected_unload_min,dr.driver_name FROM facility_checkins c JOIN docks d ON d.dock_id=c.actual_dock_id JOIN shipments s USING(shipment_id) JOIN drivers dr ON dr.driver_id=s.driver_id WHERE c.facility_id=$1 AND c.dock_in_ts IS NOT NULL AND c.unload_end_ts IS NULL`,
-    [fid],
-  );
-  const events = await q(
-    `SELECT e.event_type,e.event_start_ts,e.event_end_ts${staff.isDemo ? "" : ",e.reason"},d.dock_code FROM dock_status_events e JOIN docks d USING(dock_id) WHERE d.facility_id=$1 ORDER BY event_start_ts DESC`,
-    [fid],
-  );
-  const docks = staff.isDemo
-    ? []
-    : await q(`SELECT dock_id,dock_code,dock_type FROM docks WHERE facility_id=$1 ORDER BY dock_code`, [fid]);
-  const canPlan = !staff.isDemo && staff.role !== "COORDINATOR";
-  const expectedEnd = (row: (typeof inDock)[number]) =>
-    new Date(new Date(row.unload_start_ts ?? row.dock_in_ts).getTime() + row.expected_unload_min * 60_000);
+  const viewer = await requireWorkspaceAccess();
+  // The yard is about the present moment, so it always shows the operational today.
+  const { board, hasSandbox } = await loadBoard(viewer, { ...sp, date: undefined });
+  const live = board.source === "live";
+  const canRecord = live && !viewer.isDemo && viewer.role !== "COORDINATOR";
+  const back = boardHref("/yard", board, sp, {});
+  const docks = canRecord
+    ? await q<{ dock_id: string; dock_code: string; dock_type: string }>(
+        `SELECT dock_id, dock_code, dock_type FROM docks WHERE facility_id = $1 ORDER BY dock_code`,
+        [board.facility.id],
+      )
+    : [];
+  const events = live
+    ? await q(
+        `SELECT e.event_type, e.event_start_ts, e.event_end_ts${viewer.isDemo ? "" : ", e.reason"}, d.dock_code
+           FROM dock_status_events e JOIN docks d USING(dock_id) WHERE d.facility_id = $1 ORDER BY event_start_ts DESC LIMIT 12`,
+        [board.facility.id],
+      )
+    : [];
+  const { yard } = board;
+  const overdue = yard.unloading.filter((t) => t.overdue).length;
+  const free = yard.docks.filter((d) => d.state === "FREE").length;
+
   return (
     <div className="space-y-6">
       <Flash params={sp} />
-      <PageHeader
+      <BoardHeader
+        board={board}
+        path="/yard"
+        sp={sp}
+        hasSandbox={hasSandbox}
+        showDay={false}
         title="Yard & docks"
-        description="Know who is next, what is unloading, and which docks need attention. Record each physical change to keep capacity accurate."
-        actions={<FacilityPicker facilities={facilities} current={fid} path="/yard" />}
+        description={`Right now, ${time(board.now)} IST: who is waiting, what is unloading and which docks are free.`}
       />
-      <OperationalSummary
+
+      <StatRow
         items={[
-          { label: "Waiting trucks", value: queue.length, icon: Truck, tone: "amber" },
-          { label: "Unloading now", value: inDock.length, icon: Warehouse, tone: "teal" },
+          { label: "Docks free", value: `${free}/${yard.docks.length}`, hint: "available this minute", tone: "teal" },
           {
-            label: "Past expected finish",
-            value: inDock.filter((row) => expectedEnd(row) < now).length,
-            icon: Hourglass,
-            tone: "amber",
+            label: "Waiting in yard",
+            value: yard.waiting.length,
+            hint: "checked in, no dock yet",
+            tone: yard.waiting.length ? "amber" : "blue",
           },
-          { label: "Operational time", value: `${hhmm(now)} IST`, icon: Clock3 },
+          {
+            label: "Unloading",
+            value: yard.unloading.length,
+            hint: overdue ? `${overdue} past expected finish` : "all on schedule",
+            tone: overdue ? "red" : "blue",
+          },
+          { label: "Arriving in 3 h", value: yard.arriving.length, hint: "by latest ETA" },
         ]}
       />
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <Card
-          title="Waiting for a dock"
-          subtitle="Ordered by the yard queue, earliest check-in first where no position is assigned."
-        >
-          {!queue.length ? (
-            <EmptyState
-              icon={Truck}
-              title="The waiting area is clear"
-              body="A truck appears here after its arrival is recorded."
-            />
-          ) : (
-            <ol className="space-y-4">
-              {queue.map((row, index) => (
-                <li key={row.shipment_id} className="rounded-xl border border-slate-200 p-4 sm:p-5">
-                  <div className="flex items-start gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-sm font-semibold text-slate-600">
-                      {row.queue_position ?? index + 1}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <A href={`/shipments/${row.shipment_id}`}>{row.shipment_id}</A>
-                        <Badge>{row.priority_code}</Badge>
-                      </div>
-                      <p className="mt-1 text-sm text-slate-500">{row.driver_name}</p>
-                    </div>
-                    <Badge>{row.queue_state}</Badge>
-                  </div>
-                  <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4 text-sm">
-                    <div>
-                      <dt className="text-slate-500">Checked in</dt>
-                      <dd className="mt-1 font-medium text-[#0E1832]">
-                        {hhmm(row.gate_in_ts)} IST{" "}
-                        <span className="font-normal text-slate-500">
-                          · {String(row.arrival_state ?? "").toLowerCase()}
-                        </span>
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-slate-500">Needs</dt>
-                      <dd className="mt-1 font-medium capitalize text-[#0E1832]">
-                        {row.required_dock_type.toLowerCase()} · {row.expected_unload_min} min
-                      </dd>
-                    </div>
-                  </dl>
-                  {canPlan && (
-                    <form
-                      action={recordCheckinAction}
-                      className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4"
-                    >
-                      <input type="hidden" name="shipment_id" value={row.shipment_id} />
-                      <input type="hidden" name="event" value="DOCK_IN" />
-                      <input type="hidden" name="back" value={back} />
-                      <label className="min-w-36 flex-1">
-                        <span className="sr-only">Choose a dock for {row.shipment_id}</span>
-                        <select name="dock_id" required defaultValue="" className={inputCls}>
-                          <option value="" disabled>
-                            Choose a dock
-                          </option>
-                          {docks.map((dock) => (
-                            <option key={dock.dock_id} value={dock.dock_id}>
-                              {dock.dock_code} · {dock.dock_type.toLowerCase()}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <Btn>Record dock-in</Btn>
-                    </form>
+
+      <section className="ops-card">
+        <header className="ops-card-head">
+          <div>
+            <h2>Dock status</h2>
+            <p>Physical state now, and the next truck booked on each dock.</p>
+          </div>
+        </header>
+        <div className="ops-dockgrid">
+          {yard.docks.map((d) => (
+            <div key={d.code} className="ops-dockcard" data-state={d.state}>
+              <div className="flex items-center justify-between">
+                <p className="ops-dock-code">{d.code}</p>
+                <span className="ops-dockstate">
+                  {d.state === "FREE" ? (
+                    <CircleDot aria-hidden className="h-3.5 w-3.5" />
+                  ) : d.state === "BLOCKED" ? (
+                    <Lock aria-hidden className="h-3.5 w-3.5" />
+                  ) : (
+                    <Warehouse aria-hidden className="h-3.5 w-3.5" />
                   )}
-                </li>
-              ))}
-            </ol>
-          )}
-        </Card>
-        <Card title="Unloading now" subtitle="A dock stays occupied until unloading is recorded as complete.">
-          {!inDock.length ? (
-            <EmptyState
-              icon={Warehouse}
-              title="No unloading in progress"
-              body="A truck appears here once a safe dock assignment is recorded."
-            />
-          ) : (
-            <ul className="space-y-4">
-              {inDock.map((row) => {
-                const end = expectedEnd(row),
-                  overrun = end < now;
-                return (
-                  <li
-                    key={row.shipment_id}
-                    className={`rounded-xl border p-5 ${overrun ? "border-amber-200 bg-amber-50/40" : "border-teal-100 bg-teal-50/30"}`}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-xl font-semibold text-[#0E1832]">Dock {row.dock_code}</p>
-                      <Badge tone={overrun ? "warning" : "success"}>
-                        {overrun ? "Past expected finish" : "Unloading"}
-                      </Badge>
-                    </div>
-                    <p className="mt-3">
-                      <A href={`/shipments/${row.shipment_id}`}>{row.shipment_id}</A>
-                      <span className="ml-2 text-sm text-slate-500">{row.driver_name}</span>
-                    </p>
-                    <div className="mt-4 grid grid-cols-2 gap-4 text-sm">
-                      <div>
-                        <p className="text-slate-500">Started</p>
-                        <p className="mt-1 font-semibold text-[#0E1832]">
-                          {hhmm(row.unload_start_ts ?? row.dock_in_ts)} IST
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-slate-500">Expected finish</p>
-                        <p className="mt-1 font-semibold text-[#0E1832]">{hhmm(end)} IST</p>
-                      </div>
-                    </div>
-                    {canPlan && (
-                      <form action={recordCheckinAction} className="mt-5">
-                        <input type="hidden" name="shipment_id" value={row.shipment_id} />
-                        <input type="hidden" name="event" value="UNLOAD_DONE" />
-                        <input type="hidden" name="back" value={back} />
-                        <Btn tone="ghost" className="w-full">
-                          Record unloading complete
-                        </Btn>
-                      </form>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Card>
+                  {d.state === "FREE" ? "Free" : d.state === "BLOCKED" ? "Unavailable" : "Unloading"}
+                </span>
+              </div>
+              <p className="ops-dock-type">{d.type.toLowerCase()}</p>
+              <p className="ops-dock-now">
+                {d.current ? <b>{d.current}</b> : <span className="text-slate-400">No truck</span>}
+              </p>
+              <p className="ops-dock-next">
+                {d.next ? (
+                  <>
+                    Next: <b>{d.next.shipmentId}</b> at {time(d.next.start)}
+                  </>
+                ) : (
+                  "Nothing else booked today"
+                )}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <div className="grid items-start gap-6 xl:grid-cols-3">
+        <Column
+          title="Arriving next"
+          subtitle="On the road, by latest ETA."
+          icon={Truck}
+          empty="No trucks due in the next three hours."
+        >
+          {yard.arriving.map((t) => (
+            <TruckCard
+              key={t.shipmentId}
+              t={t}
+              board={board}
+              sp={sp}
+              label={`ETA ${time(t.since)}`}
+              sub={t.dock ? `Booked ${t.dock} ${time(t.start)}` : "No dock booked"}
+            >
+              {canRecord && <RecordForm shipmentId={t.shipmentId} event="GATE_IN" back={back} label="Record gate-in" />}
+            </TruckCard>
+          ))}
+        </Column>
+
+        <Column
+          title="Waiting in yard"
+          subtitle="Checked in, waiting for a dock. Earliest first."
+          icon={Hourglass}
+          empty="The waiting area is clear."
+        >
+          {yard.waiting.map((t, i) => (
+            <TruckCard
+              key={t.shipmentId}
+              t={t}
+              board={board}
+              sp={sp}
+              position={i + 1}
+              label={`In since ${time(t.since)}`}
+              sub={
+                t.dock ? `Planned ${t.dock} ${time(t.start)}${t.overdue ? " · slot passed" : ""}` : "No dock planned"
+              }
+              warn={t.overdue}
+            >
+              {canRecord && (
+                <form action={recordCheckinAction} className="ops-inline-form">
+                  <input type="hidden" name="shipment_id" value={t.shipmentId} />
+                  <input type="hidden" name="event" value="DOCK_IN" />
+                  <input type="hidden" name="back" value={back} />
+                  <label className="sr-only" htmlFor={`dock-${t.shipmentId}`}>
+                    Dock for {t.shipmentId}
+                  </label>
+                  <select id={`dock-${t.shipmentId}`} name="dock_id" required defaultValue="" className={inputCls}>
+                    <option value="" disabled>
+                      Choose dock
+                    </option>
+                    {docks.map((d) => (
+                      <option key={d.dock_id} value={d.dock_id}>
+                        {d.dock_code} · {d.dock_type.toLowerCase()}
+                      </option>
+                    ))}
+                  </select>
+                  <Btn size="sm">Dock in</Btn>
+                </form>
+              )}
+            </TruckCard>
+          ))}
+        </Column>
+
+        <Column
+          title="Unloading now"
+          subtitle="A dock stays busy until unloading is recorded complete."
+          icon={Warehouse}
+          empty="No unloading in progress."
+        >
+          {yard.unloading.map((t) => {
+            const total = t.end && t.start ? t.end.getTime() - t.start.getTime() : 1;
+            const done = t.start
+              ? Math.min(100, Math.round(((board.now.getTime() - t.start.getTime()) / total) * 100))
+              : 0;
+            return (
+              <TruckCard
+                key={t.shipmentId}
+                t={t}
+                board={board}
+                sp={sp}
+                label={`Dock ${t.dock}`}
+                sub={`${time(t.start)} → expected ${time(t.end)}`}
+                warn={t.overdue}
+              >
+                <div className="ops-progress" aria-label={`${done}% of expected unload time`}>
+                  <span style={{ width: `${done}%` }} data-overdue={t.overdue || undefined} />
+                </div>
+                {canRecord && (
+                  <RecordForm shipmentId={t.shipmentId} event="UNLOAD_DONE" back={back} label="Unloading complete" />
+                )}
+              </TruckCard>
+            );
+          })}
+        </Column>
       </div>
-      {canPlan && (
-        <Card title="Report a dock change" subtitle="Record a breakdown, planned maintenance, a block or a reopening.">
+
+      {canRecord && (
+        <section className="ops-card">
+          <header className="ops-card-head">
+            <div>
+              <h2>Report a dock change</h2>
+              <p>
+                Breakdown, maintenance, block or reopening. Overlapping bookings are flagged; no truck is moved
+                automatically.
+              </p>
+            </div>
+          </header>
           <form action={dockEventAction} className="grid items-end gap-4 text-sm sm:grid-cols-2 xl:grid-cols-6">
             <input type="hidden" name="back" value={back} />
             <label className="font-medium text-slate-600">
               Dock
               <select name="dock_id" className={`${inputCls} mt-2`}>
-                {docks.map((dock) => (
-                  <option key={dock.dock_id} value={dock.dock_id}>
-                    {dock.dock_code} · {dock.dock_type.toLowerCase()}
+                {docks.map((d) => (
+                  <option key={d.dock_id} value={d.dock_id}>
+                    {d.dock_code} · {d.dock_type.toLowerCase()}
                   </option>
                 ))}
               </select>
@@ -214,7 +242,7 @@ export default async function Yard({ searchParams }: PageProps<"/yard">) {
             </label>
             <label className="font-medium text-slate-600">
               From · IST
-              <input name="start" type="time" required defaultValue={hhmm(now)} className={`${inputCls} mt-2`} />
+              <input name="start" type="time" required defaultValue={time(board.now)} className={`${inputCls} mt-2`} />
             </label>
             <label className="font-medium text-slate-600">
               Until · IST
@@ -226,29 +254,148 @@ export default async function Yard({ searchParams }: PageProps<"/yard">) {
             </label>
             <Btn>Save dock event</Btn>
           </form>
-          <p className="mt-4 text-sm text-slate-500">
-            Overlapping commitments are flagged for review. No truck is moved automatically.
-          </p>
-        </Card>
+        </section>
       )}
-      <Card title="Dock event history" subtitle="Availability changes recorded at this facility.">
-        <Table
-          head={["Dock", "Change", "From · IST", "Until · IST", ...(staff.isDemo ? [] : ["Reason"])]}
-          empty="No dock changes have been recorded."
-          rows={events.map((event) => [
-            event.dock_code,
-            <Badge key="status" tone={event.event_type === "REOPENED" ? "success" : "warning"}>
-              {String(event.event_type).toLowerCase().replaceAll("_", " ")}
-            </Badge>,
-            hhmm(event.event_start_ts),
-            event.event_end_ts ? hhmm(event.event_end_ts) : "Until reopened",
-            ...(staff.isDemo ? [] : [event.reason]),
-          ])}
-        />
-      </Card>
-      <WorkspaceNote title="Physical progress comes first.">
-        An overrun still occupies its dock. A planner must record completion before that dock is treated as free.
-      </WorkspaceNote>
+
+      {live && events.length > 0 && (
+        <section className="ops-card">
+          <header className="ops-card-head">
+            <div>
+              <h2>Dock event history</h2>
+              <p>Availability changes recorded at this facility.</p>
+            </div>
+          </header>
+          <ul className="ops-list">
+            {events.map((e, i) => (
+              <li key={i} className="ops-list-row">
+                <Clock3 aria-hidden className="h-4 w-4 shrink-0 text-slate-400" />
+                <span className="min-w-0 flex-1">
+                  <b>{e.dock_code}</b> · {String(e.event_type).toLowerCase().replaceAll("_", " ")}
+                  <span className="ops-list-sub">
+                    {time(new Date(e.event_start_ts))} →{" "}
+                    {e.event_end_ts ? time(new Date(e.event_end_ts)) : "until reopened"}
+                    {e.reason ? ` · ${e.reason}` : ""}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {board.source === "sandbox" && (
+        <p className="text-sm text-slate-500">
+          Physical movements (gate-in, dock-in, unloading complete) are recorded by staff on the live board. The
+          simulation changes plans and arrivals, which show up here and on the{" "}
+          <Link href={boardHref("/schedule", board, sp, {})} className="font-medium text-indigo-600 underline">
+            planner
+          </Link>
+          .
+        </p>
+      )}
     </div>
+  );
+}
+
+function Column({
+  title,
+  subtitle,
+  icon: Icon,
+  empty,
+  children,
+}: {
+  title: string;
+  subtitle: string;
+  icon: typeof Truck;
+  empty: string;
+  children: React.ReactNode[];
+}) {
+  return (
+    <section className="ops-card">
+      <header className="ops-card-head">
+        <div className="flex items-start gap-3">
+          <span className="ops-col-icon">
+            <Icon aria-hidden className="h-4 w-4" />
+          </span>
+          <div>
+            <h2>
+              {title} <span className="ops-count">{children.length}</span>
+            </h2>
+            <p>{subtitle}</p>
+          </div>
+        </div>
+      </header>
+      {children.length === 0 ? <EmptyState icon={Icon} title={empty} /> : <ul className="space-y-3">{children}</ul>}
+    </section>
+  );
+}
+
+function TruckCard({
+  t,
+  board,
+  sp,
+  label,
+  sub,
+  position,
+  warn,
+  children,
+}: {
+  t: YardTruck;
+  board: Board;
+  sp: Record<string, string | string[] | undefined>;
+  label: string;
+  sub: string;
+  position?: number;
+  warn?: boolean;
+  children?: React.ReactNode;
+}) {
+  const href =
+    board.source === "live" ? `/shipments/${t.shipmentId}` : boardHref("/shipments", board, sp, { q: t.shipmentId });
+  return (
+    <li className="ops-truck" data-warn={warn || undefined}>
+      <div className="flex items-start gap-3">
+        {position && <span className="ops-truck-pos">{position}</span>}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href={href} className="font-semibold text-[#0E1832] hover:underline">
+              {t.shipmentId}
+            </Link>
+            <LoadChip load={t.load} />
+            {t.priority !== "NORMAL" && (
+              <span className={`ops-priority ops-priority-${t.priority.toLowerCase()}`}>
+                {t.priority.toLowerCase()}
+              </span>
+            )}
+          </div>
+          <p className="ops-cell-sub">{t.driverName}</p>
+        </div>
+        <span className="ops-truck-label">{label}</span>
+      </div>
+      <p className="ops-truck-sub">{sub}</p>
+      {children}
+    </li>
+  );
+}
+
+function RecordForm({
+  shipmentId,
+  event,
+  back,
+  label,
+}: {
+  shipmentId: string;
+  event: string;
+  back: string;
+  label: string;
+}) {
+  return (
+    <form action={recordCheckinAction} className="mt-3">
+      <input type="hidden" name="shipment_id" value={shipmentId} />
+      <input type="hidden" name="event" value={event} />
+      <input type="hidden" name="back" value={back} />
+      <Btn tone="ghost" size="sm" className="w-full">
+        {label}
+      </Btn>
+    </form>
   );
 }

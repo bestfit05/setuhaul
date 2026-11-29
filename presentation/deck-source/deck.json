@@ -1,21 +1,66 @@
 {
   "v": 5,
-  "createdOnFiles": { "v": 1, "at": "2026-11-29T06:20:00Z" },
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-29T06:20:00Z"
+  },
   "lists": "css",
-  "format": { "v": 1, "shared": ["project/deck.css"] },
+  "format": {
+    "v": 1,
+    "shared": [
+      "project/deck.css"
+    ]
+  },
   "title": "SetuHaul — Hackathon Pitch",
   "cover": "cover",
-  "order": ["cover", "problem", "cost", "idea", "journey", "demo", "rules", "integrity", "deadends", "architecture", "proof", "impact", "next"],
+  "order": [
+    "cover",
+    "overview",
+    "problem",
+    "cost",
+    "idea",
+    "journey",
+    "demo",
+    "rules",
+    "integrity",
+    "deadends",
+    "planning",
+    "architecture",
+    "proof",
+    "impact",
+    "next"
+  ],
   "sections": {
-    "s1": { "description": "Why late trucks hurt today", "start": "cover" },
-    "s2": { "description": "The idea and the journey", "start": "idea" },
-    "s3": { "description": "Why it is safe", "start": "rules" },
-    "s4": { "description": "How it is built and proven", "start": "architecture" },
-    "s5": { "description": "Impact and what comes next", "start": "impact" }
+    "s1": {
+      "description": "Why late trucks hurt today",
+      "start": "cover"
+    },
+    "s2": {
+      "description": "The idea and the journey",
+      "start": "idea"
+    },
+    "s3": {
+      "description": "Why it is safe",
+      "start": "rules"
+    },
+    "s4": {
+      "description": "How it is built and proven",
+      "start": "architecture"
+    },
+    "s5": {
+      "description": "Impact and what comes next",
+      "start": "impact"
+    }
   },
   "faces": {
-    "space-grotesk": { "family": "Space Grotesk", "href": "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Inter:wght@400;600&display=swap" },
-    "inter": { "family": "Inter", "href": "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Inter:wght@400;600&display=swap" }
+    "space-grotesk": {
+      "family": "Space Grotesk",
+      "href": "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Inter:wght@400;600&display=swap"
+    },
+    "inter": {
+      "family": "Inter",
+      "href": "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Inter:wght@400;600&display=swap"
+    }
   },
   "designSystems": []
 }

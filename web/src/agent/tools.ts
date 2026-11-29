@@ -8,6 +8,7 @@ import { newId, one, q, withTx } from "@/lib/db";
 import { audit } from "@/domain/audit";
 import {
   acceptProposal,
+  findNextDayOption,
   findOptions,
   requestCancellation,
   requestReplacement,
@@ -16,6 +17,7 @@ import {
   DomainError,
 } from "@/domain/booking";
 import { addMin, demoNow, hhmm, resolveTime } from "@/domain/clock";
+import { dayKey } from "@/engine";
 import { createEscalation, REASONS } from "@/domain/escalation";
 import { t, type Lang } from "@/domain/i18n";
 import { activeShipmentsForDriver, loadShipment, shipmentView } from "@/domain/shipment";
@@ -357,10 +359,13 @@ async function exec(ctx: ToolContext, name: ToolName, a: any): Promise<Record<st
           tx,
         );
         const etaId = newId("ETA");
-        // created_at on the operational (demo) timeline + real ms, so v_latest_eta orders it after seed rows.
+        // created_at on the operational (demo) timeline, and never earlier than an existing row for this shipment:
+        // v_latest_eta orders by created_at, and some supplied rows are stamped later than the demo clock.
         await q(
           `INSERT INTO eta_updates(eta_update_id, shipment_id, source_type, reported_by_driver_id, declared_eta_ts, confidence_code,
-                   delay_reason_code, note, created_at) VALUES ($1,$2,'DRIVER_DECLARED',$3,$4,$5,$6,$7, $8::timestamptz + (clock_timestamp() - date_trunc('second', clock_timestamp())))`,
+                   delay_reason_code, note, created_at) VALUES ($1,$2,'DRIVER_DECLARED',$3,$4,$5,$6,$7,
+                   GREATEST($8::timestamptz, (SELECT max(created_at) + interval '1 second' FROM eta_updates WHERE shipment_id = $2))
+                     + (clock_timestamp() - date_trunc('second', clock_timestamp())))`,
           [etaId, s.shipment_id, ctx.driverId, eta, a.confidence, a.reason_code, a.note, now],
           tx,
         );
@@ -474,6 +479,20 @@ async function exec(ctx: ToolContext, name: ToolName, a: any): Promise<Record<st
       }
       if (!labelled.length) {
         // Business rule, enforced in code: no feasible slot -> a coordinator owns the case. The model only explains it.
+        // The case carries the earliest safe slot tomorrow so the planner can propose it (the driver must consent).
+        const nextDay = await findNextDayOption(s.shipment_id, {
+          driverEarliest: saved?.earliest_acceptable_ts ? new Date(saved.earliest_acceptable_ts) : null,
+          latestFinish: saved?.latest_acceptable_ts ? new Date(saved.latest_acceptable_ts) : null,
+        });
+        const nextDaySuggestion = nextDay
+          ? {
+              slot_id: nextDay.slot_id,
+              dock: nextDay.dock_code,
+              day: dayKey(new Date(nextDay.start)),
+              start: hhmm(nextDay.start),
+              end: hhmm(nextDay.end),
+            }
+          : null;
         const esc = await withTx((tx) =>
           createEscalation(tx, {
             reasonCode: "NO_FEASIBLE_SLOT",
@@ -484,6 +503,10 @@ async function exec(ctx: ToolContext, name: ToolName, a: any): Promise<Record<st
             actor: `agent:${ctx.provenance}`,
             correlationId: ctx.correlationId,
             summary: `No feasible ${res.compatible_docks.join("/")} slot after ${hhmm(res.earliest)} for ${s.shipment_id}: ${res.why_others_failed.slice(0, 2).join("; ")}`,
+            optionsConsidered: nextDaySuggestion ? [{ kind: "NEXT_DAY", ...nextDaySuggestion }] : [],
+            nextAction: nextDaySuggestion
+              ? `Propose ${nextDaySuggestion.dock} ${nextDaySuggestion.start}-${nextDaySuggestion.end} on ${nextDaySuggestion.day} to the driver (needs their consent), or call them`
+              : undefined,
           }),
         );
         return {
@@ -493,6 +516,7 @@ async function exec(ctx: ToolContext, name: ToolName, a: any): Promise<Record<st
           compatible_docks: res.compatible_docks,
           why_other_slots_failed: res.why_others_failed.slice(0, 4),
           escalated_case: esc.case_id,
+          next_day_suggestion_for_coordinator: nextDaySuggestion,
           driver_message: t("escalated", ctx.language, { case: esc.case_id }),
           instruction: "Explain briefly why nothing fits, then include driver_message verbatim. Do not offer slots.",
         };

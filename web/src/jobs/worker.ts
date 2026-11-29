@@ -10,6 +10,9 @@ import { newId, one, q, withTx } from "@/lib/db";
 import { expireStale } from "@/domain/booking";
 import { createEscalation } from "@/domain/escalation";
 import { getSetting } from "@/domain/settings";
+import { demoNow } from "@/domain/clock";
+import { ensureSlotCalendar } from "@/domain/slot-calendar";
+import { addDays, dayKey } from "@/engine";
 import { countUsage } from "@/agent/model";
 import { handleInbound } from "@/channels/conversation";
 import { sendWhatsappText, whatsappChannelReady, whatsappTransport } from "@/channels/transport";
@@ -222,4 +225,14 @@ export async function tick() {
   const inbound = await processInbox();
   const outbound = await dispatchOutbox();
   return { expired, inbound, outbound };
+}
+
+/** Daily maintenance: keep every facility's slot calendar materialised for the planning horizon. */
+export async function maintainSlotCalendar(days = 7) {
+  const today = dayKey(await demoNow());
+  const horizon = Array.from({ length: days }, (_, i) => addDays(today, i));
+  let added = 0;
+  for (const { facility_id } of await q<{ facility_id: string }>(`SELECT facility_id FROM facilities`))
+    added += await ensureSlotCalendar(facility_id, horizon);
+  return added;
 }

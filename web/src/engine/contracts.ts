@@ -69,6 +69,11 @@ export interface SearchInput {
   driverEarliest?: Date | null;
   latestFinish?: Date | null;
   limit?: number;
+  /**
+   * Search horizon: candidates must start before this instant. Driver chat searches stop at the end of the
+   * operational day (same-day policy); next-day suggestions search the following day explicitly.
+   */
+  notAfter?: Date | null;
   /** Read-only planning what-ifs. Never use this to commit capacity. */
   ignoreShipments?: string[];
   /** The hold being revalidated must not block itself. */

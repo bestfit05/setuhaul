@@ -40,7 +40,7 @@ const LABELS: Record<string, string> = {
   "/simulator": "Demo studio",
   "/engine": "Slot planner",
   "/scenarios": "Scenario coverage",
-  "/schedule": "Dock schedule",
+  "/schedule": "Dock planner",
   "/shipments": "Shipments",
   "/yard": "Yard & docks",
   "/approvals": "Approvals",

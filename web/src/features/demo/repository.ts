@@ -1,6 +1,6 @@
 /** Persistence boundary: only demo_sessions and the shared model usage counters are writable. */
 import { one, withTx } from "@/lib/db";
-import { createDemoState, DemoError, type DemoState } from "./state";
+import { createDemoState, DemoError, upgradeDemoState, type DemoState } from "./state";
 
 export interface DemoRecord {
   state: DemoState;
@@ -8,9 +8,12 @@ export interface DemoRecord {
 }
 
 export async function readDemo(sessionId: string): Promise<DemoRecord | null> {
-  return one<DemoRecord>("SELECT state,revision FROM demo_sessions WHERE session_id=$1 AND expires_at>now()", [
-    sessionId,
-  ]);
+  const record = await one<DemoRecord>(
+    "SELECT state,revision FROM demo_sessions WHERE session_id=$1 AND expires_at>now()",
+    [sessionId],
+  );
+  if (record) upgradeDemoState(record.state);
+  return record;
 }
 
 export async function createDemo(scenarioId: string): Promise<DemoRecord> {
@@ -49,6 +52,7 @@ export async function mutateDemo(
       tx,
     );
     if (!record) throw new DemoError("This demo session expired. Refresh to start another.", 410);
+    upgradeDemoState(record.state);
     if (record.state.seenCommands.includes(commandId)) return record.state;
     if (record.revision !== revision)
       throw new DemoError("The demo changed in another tab. Refresh and try again.", 409);

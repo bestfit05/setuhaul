@@ -2,6 +2,10 @@
 import { q, type Db } from "@/lib/db";
 import type { DockResource, FacilityState } from "./contracts";
 import { addMinutes } from "./time-policy";
+import { addDays, dayBounds, dayKey } from "./calendar";
+
+/** Slots loaded by default: the operational day of `now` plus the next two days. */
+const DEFAULT_WINDOW_DAYS = 3;
 
 interface FacilityRow {
   facility_id: string;
@@ -40,7 +44,15 @@ interface OccupancyRow {
   expected_unload_min: number;
 }
 
-export async function loadFacilityState(facilityId: string, now: Date, db?: Db): Promise<FacilityState> {
+export async function loadFacilityState(
+  facilityId: string,
+  now: Date,
+  db?: Db,
+  window?: { from: Date; to: Date },
+): Promise<FacilityState> {
+  const today = dayKey(now);
+  const from = window?.from ?? dayBounds(today).start;
+  const to = window?.to ?? dayBounds(addDays(today, DEFAULT_WINDOW_DAYS - 1)).end;
   const [facility] = await q<FacilityRow>(
     `SELECT facility_id, open_time::text, close_time::text FROM facilities WHERE facility_id = $1`,
     [facilityId],
@@ -68,8 +80,9 @@ export async function loadFacilityState(facilityId: string, now: Date, db?: Db):
 
   const slotsByDock: FacilityState["slotsByDock"] = new Map();
   for (const slot of await q<SlotRow>(
-    `SELECT slot_id, dock_id, slot_start_ts, slot_end_ts, slot_status FROM appointment_slots WHERE facility_id = $1 ORDER BY dock_id, slot_start_ts`,
-    [facilityId],
+    `SELECT slot_id, dock_id, slot_start_ts, slot_end_ts, slot_status FROM appointment_slots
+      WHERE facility_id = $1 AND slot_start_ts >= $2 AND slot_start_ts < $3 ORDER BY dock_id, slot_start_ts`,
+    [facilityId, from, to],
     db,
   )) {
     const slots = slotsByDock.get(slot.dock_id) ?? [];

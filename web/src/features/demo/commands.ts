@@ -20,6 +20,9 @@ export const DemoCommandSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("resume") }),
   z.object({ action: z.literal("operatorReply"), text }),
   z.object({ action: z.literal("language"), language: z.enum(["en", "hi", "hinglish"]) }),
+  z.object({ action: z.literal("driver"), driverId: z.string().regex(/^DRV\d{3}$/) }),
+  z.object({ action: z.literal("offerNextDay"), driverId: z.string().regex(/^DRV\d{3}$/) }),
+  z.object({ action: z.literal("respondProposal"), accept: z.boolean() }),
   z.object({
     action: z.literal("reset"),
     scenarioId: z.string().refine((id) => DEMO_SCENARIOS.some((s) => s.id === id), "Unknown scenario"),

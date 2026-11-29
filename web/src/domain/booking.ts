@@ -18,6 +18,8 @@ import { loadFacilityState, recheckOption, RULE_TEXT, searchInState, type Option
 import { t } from "./i18n";
 import { enqueueMessage, threadLanguage } from "./outbox";
 import { getSetting } from "./settings";
+import { ensureSlotCalendar } from "./slot-calendar";
+import { addDays, dayBounds, dayKey } from "@/engine";
 import { CLOSED_SHIPMENT, loadShipment, type ShipmentContext } from "./shipment";
 
 /** A `booking_requests` row as returned by `SELECT *` (columns are defined in migration 002). */
@@ -58,7 +60,16 @@ export async function shipmentConstraints(shipmentId: string, db?: Db): Promise<
   };
 }
 
-export async function findOptions(shipmentId: string, c: Constraints & { limit?: number } = {}, db?: Db) {
+/**
+ * Driver-facing search. Same-day policy: only today's operational day is offered automatically; moving a truck to
+ * another day changes the driver's plans and the customer's delivery, so that is a person's decision (see
+ * findNextDayOption, which feeds the escalation case and the planner's "propose" action).
+ */
+export async function findOptions(
+  shipmentId: string,
+  c: Constraints & { limit?: number; notAfter?: Date | null } = {},
+  db?: Db,
+) {
   const s = await loadShipment(shipmentId, db);
   if (!s) throw new DomainError("NOT_FOUND", `Unknown shipment ${shipmentId}`);
   if ((CLOSED_SHIPMENT as readonly string[]).includes(s.status)) {
@@ -75,8 +86,28 @@ export async function findOptions(shipmentId: string, c: Constraints & { limit?:
   const now = await demoNow(db);
   const policy = await getSetting("booking_policy", db);
   const st = await loadFacilityState(s.facility_id, now, db);
-  const res = searchInState(st, s, now, policy.eta_buffer_min, { ...c, limit: c.limit ?? policy.max_options });
+  const notAfter = c.notAfter === undefined ? dayBounds(dayKey(now)).end : c.notAfter;
+  const res = searchInState(st, s, now, policy.eta_buffer_min, {
+    ...c,
+    notAfter,
+    limit: c.limit ?? policy.max_options,
+  });
   return { shipment_id: shipmentId, closed: null, ...res };
+}
+
+/** Earliest safe slot on the next operational day, for a coordinator to propose when today has nothing. */
+export async function findNextDayOption(shipmentId: string, c: Constraints = {}, db?: Db): Promise<Option | null> {
+  const s = await loadShipment(shipmentId, db);
+  if (!s || (CLOSED_SHIPMENT as readonly string[]).includes(s.status)) return null;
+  const now = await demoNow(db);
+  const tomorrow = addDays(dayKey(now), 1);
+  await ensureSlotCalendar(s.facility_id, [tomorrow], db);
+  const policy = await getSetting("booking_policy", db);
+  const { start, end } = dayBounds(tomorrow);
+  const st = await loadFacilityState(s.facility_id, now, db, { from: start, to: end });
+  const driverEarliest = c.driverEarliest && c.driverEarliest > start ? c.driverEarliest : start;
+  const res = searchInState(st, s, now, policy.eta_buffer_min, { ...c, driverEarliest, notAfter: end, limit: 1 });
+  return res.options[0] ?? null;
 }
 
 async function slotDock(db: Db, slotId: string) {

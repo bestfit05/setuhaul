@@ -142,7 +142,7 @@ The production demo password is separate from the local one. It is stored only i
 | D12 | Human approval or takeover | Every booking (planner). Safety, penalties, after-hours, contradictory data, no slot, a request for a person, unclear after 2 questions. | prompt, `escalation.ts` |
 | D13 | Proving no double booking | Exclusion constraint + advisory locks + revalidation, proven by the race test | §3 |
 | D14 | Clocks | Demo clock for operations; real clock for expiry, sessions, the service window and retries | [04 §7](A2-technical-reference.md#7-clocks) |
-| D15 | Agent runtime | Anthropic SDK with a bounded loop, not eve | [01 §5](../01-problem-discovery.md#5-alternatives-considered) |
+| D15 | Agent runtime | Anthropic SDK with a bounded loop, not eve | [01 §5](A0-problem-discovery-notes.md#5-alternatives-considered) |
 | D16 | Free-tier dependencies | Neon Free, Vercel Hobby, zero-cost mode, caps | [05 §7](A3-runbook.md#7-cost-controls-and-zero-cost-mode) |
 
 ## 6. Known gaps and remaining owner actions

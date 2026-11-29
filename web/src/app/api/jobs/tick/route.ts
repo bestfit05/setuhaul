@@ -1,4 +1,4 @@
-import { tick } from "@/jobs/worker";
+import { maintainSlotCalendar, tick } from "@/jobs/worker";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -8,5 +8,7 @@ export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`)
     return new Response("Unauthorized", { status: 401 });
-  return Response.json(await tick());
+  const work = await tick();
+  const slotsAdded = await maintainSlotCalendar();
+  return Response.json({ ...work, slotsAdded });
 }

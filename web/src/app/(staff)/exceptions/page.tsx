@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { CheckCircle2, MessageSquare, ShieldAlert, UserRound, Clock3 } from "lucide-react";
+import { CalendarPlus, CheckCircle2, MessageSquare, ShieldAlert, UserRound, Clock3 } from "lucide-react";
 import { q } from "@/lib/db";
 import { requireStaff } from "@/lib/staff";
-import { caseAction } from "@/app/actions";
+import { caseAction, proposeAction } from "@/app/actions";
 import { REASON_LABEL } from "@/components/status";
 import { A, Badge, Card, Dl, EmptyState, Flash, PageHeader, inputCls, relTime } from "@/components/ui";
 import { OperationalSummary } from "@/features/operations/workspace";
@@ -13,6 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function Exceptions({ searchParams }: PageProps<"/exceptions">) {
   const sp = await searchParams;
   const staff = await requireStaff();
+  const canPropose = staff.role === "PLANNER" || staff.role === "ADMIN";
   const show = sp.show === "resolved" ? "RESOLVED" : "OPEN";
   const cases = await q(
     `
@@ -84,6 +85,8 @@ export default async function Exceptions({ searchParams }: PageProps<"/exception
       {cases.map((c) => {
         const ctx = c.context ?? {};
         const ship = ctx.shipment;
+        const nextDay = (ctx.options_considered ?? []).find((o: { kind?: string }) => o.kind === "NEXT_DAY") as
+          { slot_id: string; dock: string; day: string; start: string; end: string } | undefined;
         return (
           <article
             key={c.case_id}
@@ -119,6 +122,28 @@ export default async function Exceptions({ searchParams }: PageProps<"/exception
                     ["Owner", c.owner_name ?? "Unassigned"],
                   ]}
                 />
+                {nextDay && c.status !== "RESOLVED" && (
+                  <div className="flex flex-wrap items-center gap-4 rounded-xl border border-indigo-200 bg-indigo-50/60 px-4 py-3">
+                    <CalendarPlus aria-hidden className="h-5 w-5 shrink-0 text-indigo-600" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-slate-900">
+                        Earliest safe slot tomorrow: {nextDay.dock} · {nextDay.start}–{nextDay.end}
+                      </p>
+                      <p className="text-sm text-slate-600">
+                        {nextDay.day} · Nothing fits today. Proposing it asks the driver to confirm; it books only on
+                        their YES.
+                      </p>
+                    </div>
+                    {canPropose && ship && (
+                      <form action={proposeAction}>
+                        <input type="hidden" name="shipment_id" value={ship.shipment_id} />
+                        <input type="hidden" name="slot_id" value={nextDay.slot_id} />
+                        <input type="hidden" name="back" value="/exceptions" />
+                        <Submit>Propose to driver</Submit>
+                      </form>
+                    )}
+                  </div>
+                )}
                 {(ctx.why_automatic_options_failed ?? []).length > 0 && (
                   <details className="rounded-lg bg-slate-50 px-3 py-2 text-sm">
                     <summary className="cursor-pointer font-medium text-slate-700">Why no slot was offered</summary>

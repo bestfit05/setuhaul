@@ -13,7 +13,7 @@ SetuHaul Logistics is a third-party logistics company moving full-truckload frei
 | Operations coordinators per shift | 5 |
 | Live GPS | none |
 
-**Test data:** a snapshot dated 4 Aug 2026 (Asia/Kolkata). It has 18 tables, 21 shipments, 2 facilities, 9 docks, 106 slots and 20 appointments. These counts were validated on import ([06 §2](appendix/A4-verification-and-readout.md#2-automated-test-results)).
+**Test data:** a snapshot dated 4 Aug 2026 (Asia/Kolkata). It has 18 tables, 21 shipments, 2 facilities, 9 docks, 106 slots and 20 appointments. These counts were validated on import ([06 §2](A4-verification-and-readout.md#2-automated-test-results)).
 
 ## 2. The problem in operational terms
 
@@ -35,7 +35,7 @@ A late truck breaks a chain of commitments: dock, unloading labour, and the cust
 | Fact | No new unload may start after 21:00 (RULE005). Loads over 25,000 kg need the heavy dock (RULE004). Reefer loads need D5 (RULE003). | `facility_rules` |
 | Fact | D3 is broken 09:15–13:00. D5 is under maintenance 18:00–22:00. | `dock_status_events` |
 | Estimate | An ETA is a driver or plan estimate with a confidence level. It is never a measurement. | `eta_updates.confidence_code` |
-| Assumption | Gate and yard buffer after ETA: 30 minutes at HIGH confidence, 45 at MEDIUM, 60 at LOW. | Policy ([02](02-prd.md) §4) |
+| Assumption | Gate and yard buffer after ETA: 30 minutes at HIGH confidence, 45 at MEDIUM, 60 at LOW. | Policy ([02](A0-prd.md) §4) |
 | Assumption | A pending request may hold capacity for 30 real minutes while it waits for a planner. | Policy |
 | Unknown | Real daily volumes, waiting times and coordinator hours. The snapshot covers one day. | — |
 | Unknown | Penalties and customer tolerance for later delivery of CRITICAL loads. | Needs the business |
@@ -66,7 +66,7 @@ Run these queries against the imported PostgreSQL database (`npm run db:seed`). 
 - **a held option being shown to two drivers.**
 - **a booking that collides with an outage logged later.**
 
-The application adds an interval exclusion constraint (`ex_no_overlapping_active_dock_time`) and re-validates feasibility at hold time and again at approval ([04 §6](appendix/A2-technical-reference.md#6-integrity-transactions-and-concurrency)). Deliberately infeasible seed bookings, history and cancellations are kept as they are.
+The application adds an interval exclusion constraint (`ex_no_overlapping_active_dock_time`) and re-validates feasibility at hold time and again at approval ([04 §6](A2-technical-reference.md#6-integrity-transactions-and-concurrency)). Deliberately infeasible seed bookings, history and cancellations are kept as they are.
 
 ## 5. Alternatives considered
 
@@ -74,7 +74,7 @@ The application adds an interval exclusion constraint (`ex_no_overlapping_active
 |---|---|
 | Let an LLM pick slots from a list | Rejected. Capacity is a structured decision, and a model guess can't be the source of truth. |
 | Facility-wide optimiser first (OR-Tools / Timefold) | Deferred. The brief marks it optional. Safe single-request booking is mandatory, and the earlier Python prototype showed a transparent dispatch rule is explainable. |
-| Book automatically, no planner | Rejected for the MVP. A warehouse planner approves every replacement (policy, [02](02-prd.md) §4). |
+| Book automatically, no planner | Rejected for the MVP. A warehouse planner approves every replacement (policy, [02](A0-prd.md) §4). |
 | Separate NoSQL store for chat payloads | Rejected. PostgreSQL JSONB covers it, and authoritative state stays in one transactional store. |
 | eve agent runtime | Not adopted. Its durability relies on Vercel Workflow, and it targets general agents with sandboxes, which this agent must not have. A bounded tool loop on the official Anthropic SDK with state in PostgreSQL is the smallest option that fits. |
 
@@ -116,7 +116,7 @@ Unmeasured benefits are hypotheses until the system runs on real traffic.
 
 | Measure | How it is collected | Status |
 |---|---|---|
-| Conflicting allocations | Overlap and duplicate queries ([06 §3](appendix/A4-verification-and-readout.md#3-integrity-proof)) | Measured: 0 |
+| Conflicting allocations | Overlap and duplicate queries ([06 §3](A4-verification-and-readout.md#3-integrity-proof)) | Measured: 0 |
 | Options found infeasible at commit | `booking_requests.status='CONFLICT'` count | Measured in tests |
 | Resolution without takeover | Threads resolved with no `escalation_cases` row | Collectable. No live traffic yet |
 | Clarification turns | `interpretations.missing_fields`, plus turn count per thread | Collectable |

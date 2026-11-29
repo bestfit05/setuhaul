@@ -86,4 +86,4 @@ MVP release needs all of these:
 - the concurrency test passing against the deployed database;
 - this handbook updated with live evidence.
 
-Items still open are listed in [06 §6](appendix/A4-verification-and-readout.md#6-known-gaps-and-remaining-owner-actions).
+Items still open are listed in [06 §6](A4-verification-and-readout.md#6-known-gaps-and-remaining-owner-actions).
