@@ -108,6 +108,31 @@ export function guidedInterpret(text: string, preferred: DemoLanguage, hasOption
   return value;
 }
 
+const ACTS_ON_ARRIVAL: Interpretation["intent"][] = ["REPORT_DELAY", "ASK_OPTIONS"];
+
+/**
+ * Small free models sometimes misread an explicit message (e.g. "I will reach at 11:10" as a status question).
+ * Where the conservative parser is unambiguous, its reading wins; the model still covers everything fuzzy.
+ */
+export function reconcileInterpretation(model: Interpretation, guided: Interpretation): Interpretation {
+  // Safety escalations and explicit option letters are never second-guessed.
+  if (guided.intent === "HUMAN") return { ...model, intent: "HUMAN", reason: guided.reason };
+  if (guided.intent === "SELECT_OPTION" && guided.choice)
+    return { ...model, intent: "SELECT_OPTION", choice: guided.choice };
+
+  // An explicit arrival time in a delay or options message.
+  const clearArrival = ACTS_ON_ARRIVAL.includes(guided.intent) && !!guided.eta && !guided.clarification;
+  if (!clearArrival) return model;
+  const value = { ...model, eta: model.eta ?? guided.eta, earliest: model.earliest ?? guided.earliest };
+  if (!ACTS_ON_ARRIVAL.includes(model.intent) && model.intent !== "HUMAN") {
+    value.intent = guided.intent;
+    value.choice = null;
+    value.clarification = null;
+    value.reason = "Explicit arrival time in the driver's message";
+  }
+  return value;
+}
+
 export async function interpretDriver(
   text: string,
   language: DemoLanguage,
@@ -171,7 +196,10 @@ export async function interpretDriver(
     const parsed = InterpretationSchema.safeParse(tool?.type === "tool_use" ? tool.input : null);
     if (!parsed.success) throw new Error("No validated interpretation returned");
     // A specific finish constraint detected by the conservative parser must not be discarded by the model.
-    const value = { ...parsed.data, latestFinish: parsed.data.latestFinish ?? fallback.latestFinish };
+    const value = reconcileInterpretation(
+      { ...parsed.data, latestFinish: parsed.data.latestFinish ?? fallback.latestFinish },
+      fallback,
+    );
     if (fallback.clarification && fallback.clarification !== MISSING_ARRIVAL_QUESTION) {
       value.clarification = fallback.clarification;
       value.latestFinish = null;
