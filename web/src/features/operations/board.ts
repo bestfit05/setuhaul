@@ -184,7 +184,7 @@ export function buildBoard(input: BoardInputs): Board {
       };
     });
 
-  // --- Shipments: today shows the whole facility; another day shows trucks booked or held on that day.
+  // --- Shipments: today shows every truck on the move; another day shows trucks booked or held on that day.
   const blockByShipment = new Map(
     docks.flatMap((d) => d.blocks.map((b) => [b.shipmentId, { ...b, dock: d.code }] as const)),
   );
@@ -230,12 +230,13 @@ export function buildBoard(input: BoardInputs): Board {
         changed: input.changed.has(s.shipment_id),
       };
     })
-    .filter(
-      (s) =>
-        input.day === input.today ||
-        s.appointment?.day === input.day ||
-        (s.request && dayKey(s.request.start) === input.day),
-    )
+    .filter((s) => {
+      if (s.appointment?.day === input.day || (s.request && dayKey(s.request.start) === input.day)) return true;
+      // Today also lists every truck already on the move; a load planned for a later day waits for that day.
+      if (input.day !== input.today) return false;
+      const laterDay = (key: string) => key > input.today;
+      return !(laterDay(dayKey(s.eta)) && (!s.appointment || laterDay(s.appointment.day)));
+    })
     .sort((a, b) => a.eta.getTime() - b.eta.getTime());
 
   // --- Yard: physical state, meaningful for today only.

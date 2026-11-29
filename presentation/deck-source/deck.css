@@ -764,3 +764,302 @@ tr.th-row {
 .journey .band {
   margin-top: 24px;
 }
+
+/* ---------- Agenda ---------- */
+.agenda {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 24px;
+}
+.ag {
+  background: var(--card);
+  border-radius: 28px;
+  padding: 28px 34px;
+  box-shadow: 0 10px 28px rgba(14, 23, 51, 0.06);
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  animation: rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+.ag.wide {
+  grid-column: span 3;
+  background: var(--night);
+}
+.ag.wide h3 { color: #f6f7fb; }
+.ag.wide p { color: #b9c5e4; }
+.ag .ag-n {
+  flex-shrink: 0;
+  width: 84px;
+  height: 84px;
+  border-radius: 24px;
+  background: var(--blue);
+  font-family: 'Space Grotesk', Arial, sans-serif;
+  font-size: 44px;
+  font-weight: 700;
+  color: #fdfdff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ag h3 { font-size: 38px; }
+.ag p { font-size: 26px; line-height: 1.35; margin-top: 6px; }
+
+/* ---------- Tick lists ---------- */
+ul.ticks {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 6px;
+}
+ul.ticks li {
+  font-size: 27px;
+  line-height: 1.35;
+  color: var(--body);
+  padding-left: 40px;
+  position: relative;
+}
+ul.ticks li::before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+  color: var(--mint);
+  font-weight: 700;
+}
+#users h3 { font-size: 38px; }
+
+/* ---------- Requirements ---------- */
+.reqs {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(5, 1fr);
+  grid-auto-flow: column;
+  gap: 18px 28px;
+}
+.req {
+  background: var(--card);
+  border-radius: 22px;
+  padding: 16px 28px;
+  box-shadow: 0 8px 22px rgba(14, 23, 51, 0.05);
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  animation: rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+.req .req-id {
+  flex-shrink: 0;
+  width: 76px;
+  font-family: 'Space Grotesk', Arial, sans-serif;
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--blue);
+}
+.req .req-t {
+  font-size: 27px;
+  line-height: 1.32;
+  color: var(--body);
+}
+.req .req-t b { color: var(--ink); }
+
+/* ---------- Conversation table ---------- */
+table.convo { font-size: 30px; }
+table.convo td:first-child { font-weight: 600; }
+#data .card h3, #pieces .card h3 { font-size: 38px; }
+#data .card-body, #pieces .card-body { font-size: 27px; }
+#problem .card h3 { font-size: 40px; }
+#problem .card-body { font-size: 27px; }
+
+/* ---------- Screen mock-up (approval card) ---------- */
+.mock {
+  background: var(--card);
+  border-radius: 32px;
+  border: 2px solid var(--line);
+  box-shadow: 0 18px 44px rgba(14, 23, 51, 0.1);
+  padding: 40px 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 22px;
+  animation: rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.mock-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--line);
+}
+.mock-top .mock-name {
+  font-family: 'Space Grotesk', Arial, sans-serif;
+  font-size: 42px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-right: auto;
+}
+.badge {
+  border-radius: 999px;
+  background: var(--blue-soft);
+  padding: 8px 20px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--blue);
+}
+.badge.soft { background: #fff0e4; color: #8a420f; }
+.mock-row {
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  gap: 20px;
+}
+.mock-row .k { font-size: 25px; color: var(--muted); }
+.mock-row .v { font-size: 27px; color: var(--ink); }
+.mock-row .v.ok { color: #0b7a5e; font-weight: 650; }
+.mock-btns { display: flex; gap: 14px; margin-top: 10px; }
+.btn {
+  border-radius: 16px;
+  border: 2px solid var(--line);
+  padding: 14px 24px;
+  font-size: 24px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.btn.primary { background: var(--blue); border-color: var(--blue); color: #fdfdff; }
+.layers.light .layer { background: var(--card); border: 2px solid var(--line); }
+.layers.light .layer h3 { color: var(--ink); }
+.layers.light .layer .layer-body { color: var(--body); }
+.layers.light .layer .n { color: var(--blue); min-width: 50px; }
+
+/* ---------- Priority order ---------- */
+.big-claim h3 { color: #f6f7fb; }
+.order {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+}
+.ord {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  border-radius: 24px;
+  background: var(--night-2);
+  border: 2px solid var(--night-line);
+  padding: 22px 30px;
+  animation: rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+.ord .ord-n {
+  font-family: 'Space Grotesk', Arial, sans-serif;
+  font-size: 44px;
+  font-weight: 700;
+  color: var(--orange);
+  width: 40px;
+}
+.ord p { font-size: 29px; color: #e6ebff; }
+
+/* ---------- Dock planner mock-up ---------- */
+.dp {
+  flex: 1;
+  min-height: 0;
+  background: var(--card);
+  border-radius: 32px;
+  box-shadow: 0 14px 36px rgba(14, 23, 51, 0.07);
+  padding: 32px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.dp-bar { display: flex; align-items: center; gap: 22px; }
+.dp-day {
+  border-radius: 14px;
+  background: var(--night);
+  padding: 10px 22px;
+  font-size: 25px;
+  font-weight: 650;
+  color: #f6f7fb;
+}
+.dp-day.soft { background: var(--blue-soft); color: var(--blue); }
+.dp-legend {
+  margin-left: auto;
+  font-size: 22px;
+  color: var(--body);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sw { display: inline-block; width: 26px; height: 26px; border-radius: 8px; margin-left: 14px; }
+.dp-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 170px repeat(6, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 10px;
+}
+.dp-h { font-size: 23px; font-weight: 650; color: var(--muted); align-self: end; }
+.dp-door { font-size: 25px; font-weight: 650; color: var(--ink); align-self: center; }
+.c {
+  border-radius: 14px;
+  padding: 8px 14px;
+  font-size: 21px;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+}
+.c.wide3 { grid-column: span 4; }
+.c.booked, .sw.booked { background: #dbe3ff; color: #2a3f9e; }
+.c.new, .sw.new { background: var(--mint); color: #04261d; }
+.c.held, .sw.held { background: #fff0e4; color: #8a420f; border: 2px dashed #ffb27a; }
+.c.blocked, .sw.blocked { background: repeating-linear-gradient(45deg, #fde2e2, #fde2e2 12px, #f8cfcf 12px, #f8cfcf 24px); color: #9b1c1c; }
+.c.free, .sw.free { background: #f1f4f9; border: 2px solid var(--line); }
+
+/* ---------- Shipment stages ---------- */
+.pipe {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+}
+.stage {
+  background: var(--card);
+  border-radius: 24px;
+  border-top: 8px solid var(--blue);
+  padding: 22px 26px;
+  box-shadow: 0 8px 22px rgba(14, 23, 51, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+.stage.warn { border-top-color: var(--orange); }
+.stage.done { border-top-color: var(--mint); }
+.stage .st-n { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 32px; font-weight: 700; color: var(--ink); }
+.stage .st-b { font-size: 23px; line-height: 1.35; color: var(--body); }
+#boards .card h3 { font-size: 38px; }
+#boards .card-body { font-size: 27px; }
+
+/* ---------- Four-step track ---------- */
+.track.four { grid-template-columns: repeat(4, 1fr); }
+.dark .stop .dot { border-color: var(--night); }
+.dark .stop .stop-body { color: #b9c5e4; }
+.dark .track-line { background: var(--night-line); }
+.stop .chat + .stop-body { margin-top: -4px; }
+
+/* ---------- Dense slides: smaller title, tighter cards ---------- */
+#data, #pieces, #priority, #boards, #approvals, #tomorrow, #conversations, #dockplan, #requirements, #users, #problem { gap: 36px; padding-top: 88px; padding-bottom: 80px; }
+#data h2, #pieces h2, #priority h2, #boards h2, #approvals h2, #tomorrow h2, #conversations h2, #dockplan h2, #requirements h2, #users h2, #problem h2 { font-size: 62px; }
+#data .card, #pieces .card { padding: 28px 34px; gap: 10px; }
+#data .grid, #pieces .grid { gap: 22px; }
+#priority .big-claim { gap: 22px; }
+#priority .big-claim p { font-size: 28px; }
+#priority .ord { padding: 16px 26px; }
+#priority .order { gap: 14px; }
+.stop .dot { position: relative; z-index: 1; }
+table.convo { font-size: 33px; }
+table.convo th, table.convo td { padding: 22px 30px; }

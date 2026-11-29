@@ -1,0 +1,13 @@
+<section id="data">
+<div class="head"><p class="eyebrow">1 · THE PROBLEM · WHAT THE DATA SHOWS</p><h2>We checked the warehouse data: the problems are already there</h2></div>
+<div class="fill grid cols-3" style="grid-template-rows: 1fr 1fr">
+<div class="card" style="--i:0"><p class="label">TOP ISSUE</p><h3>Bookings overrun their slot</h3><p class="card-body">4 bookings need 70–75 min of unloading in a 60-min slot, so they spill into the next truck’s time.</p></div>
+<div class="card" style="--i:1"><p class="label">BROKEN DOOR</p><h3>Booked on a broken door</h3><p class="card-body">One confirmed booking sits on door 3 while it is broken from 09:15 to 13:00.</p></div>
+<div class="card" style="--i:2"><p class="label">ALREADY LATE</p><h3>6 trucks will miss their slot</h3><p class="card-body">Their latest arrival time is after their booked start, and nobody has moved them yet.</p></div>
+<div class="card" style="--i:3"><p class="label">NO BOOKING</p><h3>4 trucks have no slot</h3><p class="card-body">Active loads with no current booking at all.</p></div>
+<div class="card" style="--i:4"><p class="label">UNCLEAR CHAT</p><h3>Which delivery?</h3><p class="card-body">A driver with two loads says “I’ll be late”, without saying which one.</p></div>
+<div class="card" style="--i:5"><p class="label">NOISE</p><h3>Duplicates and failures</h3><p class="card-body">A repeated delay report, and a message to a driver that silently failed.</p></div>
+</div>
+<p class="note">12 findings in total from the supplied snapshot (4 Aug 2026, 21 shipments, 9 doors, 106 slots). Every one has a query that reproduces it.</p>
+<aside>The biggest gap: the supplied database only stops two bookings on the same slot row. It does not stop a long unload overlapping the next booking on the same door. So we added a stronger rule to the database itself. We kept the bad seed bookings as they are and flag them to the planner instead of hiding them.</aside>
+</section>

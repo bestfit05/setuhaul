@@ -60,6 +60,6 @@ Full setup, environment variables and deployment: [web/README.md](web/README.md)
 |---|---|
 | ✅ Deployed | Vercel (sin1) + Neon PostgreSQL |
 | ✅ Live AI | 9/9 evaluation cases in EN / HI / Hinglish, two consecutive runs |
-| ✅ Quality | 141 automated tests, ESLint clean, Prettier formatted |
+| ✅ Quality | 143 automated tests, ESLint clean, Prettier formatted |
 | ✅ Integrity | 50/50 concurrency rounds with exactly one winner |
 | 🟡 WhatsApp | Meta and Twilio adapters built and tested; a live exchange is blocked by provider account limits on the free tier |

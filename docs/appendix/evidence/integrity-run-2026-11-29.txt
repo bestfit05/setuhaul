@@ -1,0 +1,16 @@
+Integrity test: web/tests/concurrency.test.ts
+Run: 29 Nov 2026, local PostgreSQL 17, isolated test database, RACE_ROUNDS=50
+Command: cd web && RACE_ROUNDS=50 npx vitest run tests/concurrency.test.ts --reporter=verbose
+
+ ✓ 10 drivers request the same slot at once: exactly one wins (50 rounds)        21605ms
+ ✓ approval racing expiry: exactly one outcome, consistent state                 22048ms
+ ✓ approval racing driver withdrawal: one wins, never both                        20630ms
+ ✓ pool really used separate connections                                            400ms
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+
+Per round: the snapshot is restored, then 10 different shipments request D4 15:00 at the same instant
+(Promise.all over a pool of 12 connections, one transaction per request).
+Totals for the main race: 500 requests sent (10 x 50 rounds) -> 50 holds created (exactly 1 per round),
+450 refused with CONFLICT and fresh options, 0 overlapping active dock intervals, 0 duplicate current appointments.
+Database backstop: a direct INSERT of an overlapping active reservation fails with 23P01 (exclusion violation).

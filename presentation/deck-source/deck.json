@@ -15,41 +15,59 @@
   "cover": "cover",
   "order": [
     "cover",
-    "overview",
-    "problem",
+    "agenda",
     "cost",
-    "journey",
+    "problem",
+    "data",
+    "users",
+    "requirements",
     "idea",
+    "pieces",
+    "journey",
+    "conversations",
+    "approvals",
+    "priority",
+    "dockplan",
+    "boards",
+    "tomorrow",
     "rules",
     "integrity",
     "deadends",
-    "planning",
-    "demo",
     "architecture",
     "proof",
+    "demo",
     "impact",
+    "overview",
     "next"
   ],
   "sections": {
     "s1": {
-      "description": "The problem late trucks cause",
-      "start": "cover"
+      "description": "The problem",
+      "start": "cost"
     },
     "s2": {
-      "description": "How SetuHaul works",
-      "start": "journey"
+      "description": "What it must do",
+      "start": "users"
     },
     "s3": {
+      "description": "Our solution",
+      "start": "idea"
+    },
+    "s4": {
+      "description": "The driver's journey",
+      "start": "journey"
+    },
+    "s5": {
+      "description": "The planner's journey",
+      "start": "approvals"
+    },
+    "s6": {
       "description": "Why it is safe",
       "start": "rules"
     },
-    "s4": {
-      "description": "See it, and the proof",
-      "start": "demo"
-    },
-    "s5": {
-      "description": "What changes and what is next",
-      "start": "impact"
+    "s7": {
+      "description": "Built, tested, live",
+      "start": "architecture"
     }
   },
   "faces": {

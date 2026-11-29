@@ -8,8 +8,8 @@ SetuHaul is a multilingual driver-exception and dock-booking service. A driver r
 
 | # | Document | What's inside |
 |---|---|---|
-| **01** | [**BRD: Problem discovery & solution**](01-BRD-problem-discovery-and-solution.md) | Business context and scale · as-is process · four failure modes and root causes · 12-point data audit · objectives and KPIs · personas and scope · business requirements and rules · **scenario catalogue** (core, understanding, rules, contention, no-safe-answer, reliability, security) · the solution and where AI is and isn't used · **AI costing** (measured tokens, per-exception and monthly cost by model, levers, controls) · alternatives · risks · roadmap · glossary |
-| **02** | [**Implementation**](02-implementation.md) | **User flow at data level** (every table read and written, step by step) · high-level design · tech stack · **AI integration** (tools, loop, guardrails, fallback, cost gate) · **core engine** (pipeline, F1–F11, commit-time safety, where AI touches it) · **database design** (ER diagram, tables, constraints, migrations) · reliability and security · **deployment** · testing |
+| **01** | [**BRD: Problem discovery & solution**](01-BRD-problem-discovery-and-solution.md) | Summary and proof · context · four failures and the 12-point data audit (top issue: bookings overrunning their slot) · users and scope · requirements R1–R14 · business rules and how competing requests are ordered · solution and where AI is / isn't used · **AI costing** · key scenarios · risks, status, next steps |
+| **02** | [**Implementation**](02-implementation.md) | **User flow at data level** · high-level design and the shared board model · tech stack · **AI integration** (tools, guardrails, cost gate) · **core engine** (F1–F11, commit-time safety, multi-day calendar) · **database design** (conformance with the supplied package, added tables, integrity, data sets) · reliability and security · deployment · testing |
 
 ## Appendix (source material and evidence)
 
