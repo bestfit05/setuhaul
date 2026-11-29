@@ -1,6 +1,6 @@
 # SetuHaul pitch deck
 
-**Deck:** https://claude.ai/artifact/HC13caoH1MLqXkvJZZCnPN (private to the owner until shared; export to PowerPoint or PDF from the deck's Share menu).
+**Deck (PDF):** [SetuHaul-deck.pdf](SetuHaul-deck.pdf) · **Interactive deck:** https://claude.ai/artifact/HC13caoH1MLqXkvJZZCnPN (opens once the owner shares it)
 
 25 slides that read as one story: **problem → requirements → solution → driver journey → planner journey → safety → proof**. Written for any audience; speaker notes are on every slide. About 10 minutes plus a two-minute live demo.
 
@@ -39,4 +39,4 @@
 3. **Rebook to tomorrow:** send → *Offer tomorrow's slot* → *Accept* → open **Tomorrow** on the Dock planner.
 4. If time allows: switch to **हिंदी** and tap a suggestion.
 
-`deck-source/` holds the slide HTML and CSS used to build the deck.
+`deck-source/` holds the slide HTML and CSS used to build the deck. `video-source/` holds the scripts that recorded the scenario video.

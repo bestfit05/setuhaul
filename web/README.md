@@ -69,6 +69,6 @@ For Vercel, use `web` as the project root and provide environment variables in t
 
 ## Design and limits
 
-Read [architecture and extension guidance](../docs/02-implementation.md), the [engine module guide](src/engine/README.md), and the existing [product and engineering handbook](../docs/README.md).
+Read [architecture and extension guidance](../docs/02-Implementation.md), the [engine module guide](src/engine/README.md), and the existing [product and engineering handbook](../docs/README.md).
 
 The engine performs explainable **per-shipment feasibility and ranking**. A facility-wide optimizer that redistributes many shipments or displaces existing commitments is not implemented. The public simulator exercises the same pure engine but has its own session state and simplified planner workflow; it is not the production messaging pipeline.
