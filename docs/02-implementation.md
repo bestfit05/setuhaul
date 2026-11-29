@@ -186,7 +186,7 @@ Dependencies point **down only**. The engine has no network access and performs 
 | Auth | better-auth (email + password, no self sign-up) | 1.7 | Sessions; roles and scopes in our tables |
 | Messaging | Meta WhatsApp Cloud API · Twilio WhatsApp | — | Switchable by `WHATSAPP_TRANSPORT` |
 | Hosting | Vercel (Hobby, region sin1) + Vercel Cron | CLI 68 | Close to India; zero-ops |
-| Tests | vitest on an isolated test database | 5.1 | 140 tests incl. real concurrency |
+| Tests | vitest on an isolated test database | 5.1 | 141 tests incl. real concurrency |
 | Quality | ESLint · Prettier | — | Zero warnings; 120-column format |
 
 ---
@@ -463,7 +463,7 @@ The health endpoint reports database, latest migration, agent status and WhatsAp
 | `demo-*` | Sandbox commands, guidance, interpreter reconciliation |
 | Live evaluation (`npm run eval:agent`) | 9 real-model cases, EN/HI/Hinglish |
 
-**140 tests, ESLint clean, Prettier formatted.** Every module begins with a header comment saying what it owns.
+**141 tests, ESLint clean, Prettier formatted.** Every module begins with a header comment saying what it owns.
 
 ---
 
@@ -557,3 +557,6 @@ Run against the local app on the dev database (AI interpreter on where available
 - A fresh database had no slot templates: migrations run before the seed import; templates are now also derived at import and at read time.
 - **Driver ETAs could be ignored:** some supplied ETA rows are stamped later than the demo clock, and the latest-ETA view sorts by that stamp. A new driver report is now always stamped after existing rows.
 - The Exceptions "Propose" success message was lost: the return link put the query after a `#` anchor.
+- **Needless AI questions (found on production):** the free model asked "Is 11:10 AM or PM?" for a truck already on the road. When the strict parser reads an unambiguous HH:MM arrival, the model's clarification is now dropped.
+
+**Production (29 Nov, after migration 005 and deploy, live AI model answering):** health OK at migration 005. *Two trucks, same time*: the first hold wins, the second pick is refused and refreshed, and both are approved from one queue; the planner shows the simulation. *Rebook to tomorrow*: D5 08:00 offered, accepted, and shown on tomorrow's planner.

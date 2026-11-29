@@ -20,7 +20,7 @@
 | 10 | No dead ends | Escalation, takeover, failed messages |
 | 11 | Many drivers, one warehouse, any day | Multi-driver contention · boards follow every decision · tomorrow's planner |
 | 12 | High-level design | Architecture |
-| 13 | Built, tested and live | 140 tests · 9/9 live AI · 35 scenarios |
+| 13 | Built, tested and live | 141 tests · 9/9 live AI · 35 scenarios |
 | 14 | What changes for SetuHaul | Impact table |
 | 15 | Ready for a pilot | Honest status and roadmap |
 

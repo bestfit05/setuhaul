@@ -51,7 +51,7 @@ PostgreSQL guarantees that two trucks can never hold overlapping time on a dock.
 
 | Proof point | Result |
 |---|---|
-| Automated tests | 140 |
+| Automated tests | 141 |
 | Concurrency races | 50 of 50 rounds of 10 simultaneous requests ended with exactly one winner |
 | Live AI evaluation | 9 of 9 cases in three languages, on two consecutive runs |
 | Model spend so far | A fraction of a cent, on the free model tier |
@@ -334,6 +334,7 @@ Every scenario below was designed against fixtures in the supplied snapshot and 
 | S32 | Coordinator opens a future day | The slot calendar materialises that day once (idempotent); bookings and offers for it are shown | ✅ test |
 | S33 | A parked driver's hold expires | Capacity freed even while another driver is being played | ✅ test |
 | S34 | Driver reports a new ETA for a truck whose supplied ETA row is stamped later than the demo clock | The new driver ETA becomes the latest and drives feasibility | ✅ test (bug found and fixed) |
+| S36 | Free model asks a needless AM/PM question for an explicit arrival (seen on production) | The question is dropped; options shown | ✅ test + production |
 | S35 | Staff end to end on live data: next-day case → propose → driver YES → tomorrow's planner; approve on Approvals; gate-in on Yard | Every step reflected on the boards | ✅ B (29 Nov) |
 
 ### 8.9 Live channel
@@ -533,7 +534,7 @@ If each exception takes a coordinator ~10 minutes today *(assumption, not measur
 
 | Capability | Status |
 |---|---|
-| Rule engine, lifecycle, concurrency safety | ✅ Tested (140 tests; 50/50 races) |
+| Rule engine, lifecycle, concurrency safety | ✅ Tested (141 tests; 50/50 races) |
 | AI assistant EN/HI/Hinglish + guided fallback | ✅ Live-verified 9/9 |
 | Staff web app + Demo studio (multi-driver) + Dock planner for any day | ✅ Built and tested |
 | WhatsApp (Meta + Twilio adapters) | 🟡 Built and tested. Live blocked: the Twilio free trial refuses free-text replies (error 21654) and has no webhook setting; Meta registration stalled at email verification. |
