@@ -1,0 +1,94 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#000">
+<canvas id="c" width="1440" height="1010"></canvas>
+<script>
+const DIR = new URLSearchParams(location.search).get('dir') || 'out';
+const W = 1440, H = 1010, FH = 900;
+const c = document.getElementById('c'), g = c.getContext('2d');
+const NAVY = '#0a1430', ORANGE = '#ff8a3d', BLUE = '#93a6ff';
+function wrap(text, x, y, maxW, lh) {
+  const words = text.split(' '); let line = '';
+  for (const w of words) { const t = line ? line + ' ' + w : w;
+    if (g.measureText(t).width > maxW && line) { g.fillText(line, x, y); line = w; y += lh; } else line = t; }
+  if (line) g.fillText(line, x, y); return y + lh;
+}
+function drawCard(seg) {
+  g.fillStyle = NAVY; g.fillRect(0, 0, W, H);
+  g.fillStyle = ORANGE; g.fillRect(120, 300, 90, 8);
+  g.fillStyle = '#f6f7fb'; g.font = '700 66px Helvetica, Arial'; g.fillText(seg.title, 120, 400);
+  g.font = '32px Helvetica, Arial'; let y = 480;
+  seg.lines.forEach((l, i) => { g.fillStyle = /^\d /.test(l) ? '#dfe5ff' : '#b9c5e4'; y = wrap(l, 120, y, 1200, 46) + 8; });
+}
+function drawFrame(img, seg) {
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, FH);
+  if (img) g.drawImage(img, 0, 0, W, FH);
+  g.fillStyle = NAVY; g.fillRect(0, FH, W, H - FH);
+  g.fillStyle = ORANGE; g.font = '700 20px Helvetica, Arial'; g.fillText((seg.caption.scene || '').toUpperCase(), 40, FH + 38);
+  g.fillStyle = '#f6f7fb'; g.font = '600 30px Helvetica, Arial'; g.fillText(seg.caption.text || '', 40, FH + 82);
+  if (seg.waiting) { g.fillStyle = BLUE; g.font = '600 22px Helvetica, Arial';
+    const t = '⏩ AI working · sped up'; g.fillText(t, W - 40 - g.measureText(t).width, FH + 38); }
+}
+async function main() {
+  const tl = await (await fetch(`${DIR}/timeline.json`)).json();
+  // Build segments in source order; compress waits to ≤1.6 s each.
+  const waits = []; let ws = null;
+  for (const e of tl.events) { if (e.type === 'wait-start') ws = e.t; if (e.type === 'wait-end' && ws != null) { waits.push([ws, e.t]); ws = null; } }
+  const scaleAt = (t) => { for (const [a, b] of waits) if (t >= a && t < b) return Math.min(1, 1.6 / Math.max(b - a, 0.001)); return 1; };
+  const cards = tl.events.filter(e => e.type === 'card');
+  const segs = []; let ci = 0;
+  const frames = tl.frames;
+  // Caption timeline: caption events, and each scenario card starts its scene with its first line.
+  const capEv = tl.events.filter(e => e.type === 'caption' || e.type === 'card').map(e =>
+    e.type === 'card' ? { t: e.t, scene: e.title.replace(/^SetuHaul · scenario run$/, 'SetuHaul'), text: e.lines[0] } : e);
+  const capAt = (t) => { let c = { scene: '', text: '' }; for (const e of capEv) if (e.t <= t + 1e-6) c = e; else break; return c; };
+  for (let i = 0; i < frames.length; i++) {
+    const f = frames[i];
+    while (ci < cards.length && cards[ci].t <= f.t) { segs.push({ kind: 'card', ...cards[ci], dur: ci === 0 ? 8 : 5 }); ci++; }
+    const next = i + 1 < frames.length ? frames[i + 1].t : tl.end;
+    // split the frame's interval at caption changes
+    const cuts = [f.t, ...capEv.map(e => e.t).filter(t => t > f.t && t < next), next];
+    for (let k = 0; k < cuts.length - 1; k++) {
+      const a = cuts[k], b = cuts[k + 1];
+      let dur = Math.max(0, b - a) * scaleAt(a);
+      dur = Math.min(dur, f.waiting ? 1.6 : 5);
+      if (dur < 0.005) continue;
+      segs.push({ kind: 'frame', file: f.file, caption: capAt(a), waiting: f.waiting, dur });
+    }
+  }
+  while (ci < cards.length) { segs.push({ kind: 'card', ...cards[ci], dur: 6 }); ci++; }
+  let total = 0; for (const s of segs) { s.start = total; total += s.dur; }
+  window.__total = total;
+  // Preload frames (sliding window).
+  const cache = new Map();
+  const load = (file) => { if (!cache.has(file)) { const im = new Image(); im.src = `${DIR}/${file}`; cache.set(file, im); } return cache.get(file); };
+  const frameSegs = segs.filter(s => s.kind === 'frame');
+  for (const s of frameSegs.slice(0, 60)) await load(s.file).decode().catch(() => {});
+  const mime = ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
+  window.__mime = mime;
+  const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 8_000_000 });
+  const chunks = []; rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  const stopped = new Promise(r => rec.onstop = r);
+  rec.start(1000);
+  const t0 = performance.now(); let si = 0; let lastImg = null;
+  await new Promise((resolve) => {
+    const tick = () => {
+      const t = (performance.now() - t0) / 1000;
+      while (si < segs.length - 1 && segs[si + 1].start <= t) si++;
+      const s = segs[si];
+      // keep the next 40 frames loading
+      let k = 0; for (let j = si; j < segs.length && k < 40; j++) if (segs[j].kind === 'frame') { load(segs[j].file); k++; }
+      if (s.kind === 'card') drawCard(s);
+      else { const im = load(s.file); if (im.complete && im.naturalWidth) lastImg = im; drawFrame(lastImg, s); }
+      window.__progress = t / total;
+      if (t >= total) return resolve();
+      setTimeout(tick, 1000 / 30);
+    };
+    tick();
+  });
+  rec.stop(); await stopped;
+  const blob = new Blob(chunks, { type: mime });
+  const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
+  await fetch(`/setuhaul-scenarios.${ext}`, { method: 'PUT', body: blob });
+  window.__done = { ext, size: blob.size, total };
+}
+main().catch(e => { window.__error = String(e); });
+</script>
