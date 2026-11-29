@@ -2,29 +2,29 @@
 
 **Deck:** https://claude.ai/artifact/HC13caoH1MLqXkvJZZCnPN (private to the owner until shared; export to PowerPoint or PDF from the deck's Share menu).
 
-15 slides, about 6 minutes plus a two-minute live demo. Speaker notes are on every slide.
+15 slides in plain language for any audience, about 6 minutes plus a two-minute live demo. Speaker notes are on every slide.
 
 **Need one slide?** Slide 2, *SetuHaul at a glance*, covers problem, solution, safety, build, AI cost and proof on one page: https://claude.ai/artifact/HC13caoH1MLqXkvJZZCnPN#slide-2
 
 | # | Slide | Message |
 |---|---|---|
-| 1 | One delayed truck. A clear path forward. | The hook |
-| 2 | SetuHaul at a glance | Everything on one slide |
-| 3 | A late truck breaks a chain of promises | The four failures |
-| 4 | Five coordinators. Up to 35 messages in half an hour. | Scale from the brief |
-| 5 | Give each job to whoever is best at it | AI understands · rules decide · humans approve |
-| 6 | From "I'm late" to confirmed in about a minute | The five-step journey |
-| 7 | Live demo | Demo studio script (two trucks · rebook to tomorrow) |
-| 8 | Eleven rules check every slot | F1–F11 |
-| 9 | Ten trucks, one slot, one winner | Integrity proof (50/50) |
-| 10 | No dead ends | Escalation, takeover, failed messages |
-| 11 | Many drivers, one warehouse, any day | Multi-driver contention · boards follow every decision · tomorrow's planner |
-| 12 | High-level design | Architecture |
-| 13 | Built, tested and live | 141 tests · 9/9 live AI · 35 scenarios |
-| 14 | What changes for SetuHaul | Impact table |
-| 15 | Ready for a pilot | Honest status and roadmap |
+| 1 | A late truck gets a new unloading time in one minute | The hook, with a WhatsApp example |
+| 2 | The whole idea on one page | Everything on one slide |
+| 3 | Late trucks today: phone calls and guesswork | The four problems |
+| 4 | Every day, a handful of people juggle hundreds of trucks | Why it matters |
+| 5 | Five simple steps, about one minute | How it works |
+| 6 | Each job goes to whoever does it best | AI understands · rules decide · people approve |
+| 7 | Every time we offer passes these checks | The safety checks, as plain questions |
+| 8 | Two trucks never get the same door at the same time | 10 drivers ask → 1 gets it |
+| 9 | Nobody is left waiting for a call back | A person takes over; tomorrow can be offered |
+| 10 | Every screen updates the moment something changes | One shared plan, any day |
+| 11 | Let's see it work | Live demo |
+| 12 | The building blocks, in plain words | How it's built |
+| 13 | We tested it properly | Proof |
+| 14 | Before and after | What changes |
+| 15 | Ready to try at one warehouse | What's next |
 
-## Demo script (slide 7)
+## Demo script (slide 11)
 
 1. **Two trucks, same time:** send as Arjun → *Play Pradeep* → send → Pradeep picks D2 → *Play Arjun* → pick D2: refused and refreshed → pick the new slot → approve both from the Planner desk.
 2. Open the **Dock planner**: it shows *My simulation*, both trucks marked *Updated*.

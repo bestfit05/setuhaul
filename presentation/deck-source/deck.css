@@ -321,7 +321,8 @@ section.overview {
   flex: 1;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  align-items: center;
+  align-items: start;
+  align-content: center;
 }
 .number {
   display: flex;

@@ -1,21 +1,21 @@
 <section id="architecture">
-<div class="head"><p class="eyebrow">HOW IT’S BUILT</p><h2>High-level design</h2></div>
+<div class="head"><p class="eyebrow">HOW IT’S BUILT</p><h2>The building blocks, in plain words</h2></div>
 <div class="arch">
 <div class="arch-row">
-<div class="node" style="--i:0"><h3>WhatsApp</h3><p class="node-body">Meta or Twilio, signed webhooks</p></div>
+<div class="node" style="--i:0"><h3>WhatsApp</h3><p class="node-body">Where the driver sends a message</p></div>
 <div class="arrow-cell" style="display:flex;align-items:center;justify-content:center"><x-shape kind="arrow-right" class="arrow"></x-shape></div>
-<div class="node" style="--i:1"><h3>Inbox + worker</h3><p class="node-body">Store first, then process; dedupe, retry</p></div>
+<div class="node" style="--i:1"><h3>Inbox</h3><p class="node-body">Every message is saved first, so none are lost</p></div>
 <div class="arrow-cell" style="display:flex;align-items:center;justify-content:center"><x-shape kind="arrow-right" class="arrow"></x-shape></div>
-<div class="node key" style="--i:2"><h3>AI agent</h3><p class="node-body">11 safe tools, ≤10 steps, guided fallback</p></div>
+<div class="node key" style="--i:2"><h3>AI assistant</h3><p class="node-body">Understands the message and replies</p></div>
 <div class="arrow-cell" style="display:flex;align-items:center;justify-content:center"><x-shape kind="arrow-right" class="arrow"></x-shape></div>
-<div class="node key" style="--i:3"><h3>Rule engine</h3><p class="node-body">Pure code, F1–F11, any day</p></div>
+<div class="node key" style="--i:3"><h3>Rule checker</h3><p class="node-body">Decides which times are safe</p></div>
 </div>
 <div class="arch-base">
-<div class="node db" style="--i:4"><h3>PostgreSQL</h3><p class="node-body">Locks, no-overlap constraint, slot calendar, outbox and audit</p></div>
-<div class="node" style="--i:5"><h3>Staff boards</h3><p class="node-body">Planner, shipments, yard, approvals</p></div>
-<div class="node" style="--i:6"><h3>Demo studio</h3><p class="node-body">Multi-driver sandbox, same engine</p></div>
+<div class="node db" style="--i:4"><h3>One shared database</h3><p class="node-body">Every booking, kept safe and never double-booked</p></div>
+<div class="node" style="--i:5"><h3>Warehouse screens</h3><p class="node-body">Approvals, door schedule, trucks, yard</p></div>
+<div class="node" style="--i:6"><h3>Demo studio</h3><p class="node-body">A safe practice copy for trying it out</p></div>
 </div>
 </div>
-<p class="note">Next.js 16 · TypeScript · PostgreSQL (Neon) · Vercel · Anthropic SDK via OpenRouter</p>
-<aside>Dependencies only point downwards. The engine has no network and no writes, which makes it fast to test and impossible for the AI to bypass. Every message to the driver is written in the same transaction as the booking change it announces: the transactional outbox.</aside>
+<p class="note">Runs online today. Built with common, reliable tools: Next.js, PostgreSQL, Vercel and Claude AI.</p>
+<aside>Follow a message from left to right: it arrives on WhatsApp, is saved in the inbox, the AI understands it, and the rule checker decides what’s possible. Everything is stored in one shared database that the warehouse screens and the demo read from.</aside>
 </section>

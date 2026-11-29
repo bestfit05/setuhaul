@@ -1,12 +1,12 @@
 <section id="idea">
-<div class="head"><p class="eyebrow">THE IDEA</p><h2>Give each job to whoever is best at it</h2></div>
+<div class="head"><p class="eyebrow">WHO DOES WHAT</p><h2>Each job goes to whoever does it best</h2></div>
 <div class="roles">
-<div class="card" style="--i:0"><div class="icon-dot"><x-icon name="Chat"></x-icon></div><div class="push-down"></div><p class="label">AI ASSISTANT</p><h3>Understands</h3><p class="card-body">Reads messy messages like “tyre puncture, 11:20 tak pahunchunga” in three languages.</p></div>
+<div class="card" style="--i:0"><div class="icon-dot"><x-icon name="Chat"></x-icon></div><div class="push-down"></div><p class="label">THE AI ASSISTANT</p><h3>Understands</h3><p class="card-body">Reads messy messages in English, Hindi or Hinglish and replies in the same language.</p></div>
 <div class="arrow-cell"><x-shape kind="arrow-right" class="arrow"></x-shape></div>
-<div class="card" style="--i:1"><div class="icon-dot"><x-icon name="Settings"></x-icon></div><div class="push-down"></div><p class="label">RULE ENGINE</p><h3>Decides</h3><p class="card-body">Eleven hard rules check every slot. The AI can explain a rule, never bend one.</p></div>
+<div class="card" style="--i:1"><div class="icon-dot"><x-icon name="Settings"></x-icon></div><div class="push-down"></div><p class="label">THE RULE CHECKER</p><h3>Decides</h3><p class="card-body">Checks every possible time against the warehouse’s rules. Same answer every time.</p></div>
 <div class="arrow-cell"><x-shape kind="arrow-right" class="arrow"></x-shape></div>
-<div class="card" style="--i:2"><div class="icon-dot"><x-icon name="CheckCircle"></x-icon></div><div class="push-down"></div><p class="label">PLANNER</p><h3>Approves</h3><p class="card-body">A human confirms every change with one click. Nothing books behind their back.</p></div>
+<div class="card" style="--i:2"><div class="icon-dot"><x-icon name="CheckCircle"></x-icon></div><div class="push-down"></div><p class="label">THE MANAGER</p><h3>Approves</h3><p class="card-body">A person says yes with one click. Nothing is booked behind their back.</p></div>
 </div>
-<div class="band"><x-icon name="Lock"></x-icon><p>…and the database referees: two trucks can never share a dock.</p></div>
-<aside>This is the core design decision. Language is messy, so we use AI there. Safety must be exact and repeatable, so a deterministic rule engine decides. Accountability stays with a human planner. And PostgreSQL itself enforces that bookings never overlap, even if the code had a bug.</aside>
+<div class="band"><x-icon name="Lock"></x-icon><p>The AI can explain a decision, but it can never make a booking by itself.</p></div>
+<aside>This is the key design choice. AI is great with messy language, so it reads the messages. But safety needs exact, repeatable rules, so a rule checker decides what’s possible. And a person stays in charge of the final yes.</aside>
 </section>

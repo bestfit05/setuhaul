@@ -18,13 +18,13 @@
     "overview",
     "problem",
     "cost",
-    "idea",
     "journey",
-    "demo",
+    "idea",
     "rules",
     "integrity",
     "deadends",
     "planning",
+    "demo",
     "architecture",
     "proof",
     "impact",
@@ -32,23 +32,23 @@
   ],
   "sections": {
     "s1": {
-      "description": "Why late trucks hurt today",
+      "description": "The problem late trucks cause",
       "start": "cover"
     },
     "s2": {
-      "description": "The idea and the journey",
-      "start": "idea"
+      "description": "How SetuHaul works",
+      "start": "journey"
     },
     "s3": {
       "description": "Why it is safe",
       "start": "rules"
     },
     "s4": {
-      "description": "How it is built and proven",
-      "start": "architecture"
+      "description": "See it, and the proof",
+      "start": "demo"
     },
     "s5": {
-      "description": "Impact and what comes next",
+      "description": "What changes and what is next",
       "start": "impact"
     }
   },

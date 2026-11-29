@@ -1,40 +1,13 @@
 <section id="overview" class="overview">
-<div class="ov-head">
-<p class="eyebrow">SETUHAUL AT A GLANCE</p>
-<h2 class="ov-title">From “I’m late” to an approved dock slot in about a minute</h2>
-</div>
+<div class="head"><p class="eyebrow">THE WHOLE IDEA ON ONE PAGE</p><h2 class="ov-title">A late truck gets a new unloading time in one minute</h2></div>
 <div class="ov-grid">
-<div class="ov-panel" style="--i:0">
-<p class="ov-label">01 · PROBLEM</p>
-<p class="ov-big">15–25 delays a day, 20–35 in a 30-minute burst, for 5 coordinators</p>
-<p class="ov-line">Conflicting promises · infeasible promises · dead ends · drivers asked for facts we already hold</p>
+<div class="ov-panel" style="--i:0"><p class="ov-label">THE PROBLEM</p><p class="ov-big">Late trucks are sorted out by phone calls and guesswork</p><p class="ov-line">Two drivers get the same time, times that don’t work are promised, and nobody follows up.</p></div>
+<div class="ov-panel" style="--i:1"><p class="ov-label">OUR SOLUTION</p><p class="ov-big">The driver texts us on WhatsApp</p><p class="ov-line">We understand the message, offer only times that really work, and confirm once a manager agrees.</p></div>
+<div class="ov-panel" style="--i:2"><p class="ov-label">WHY IT’S SAFE</p><p class="ov-big">Two trucks can never get the same door at the same time</p><p class="ov-line">If nothing works, a person takes over. Nothing is booked without a manager’s yes.</p></div>
+<div class="ov-panel" style="--i:3"><p class="ov-label">WHO DOES WHAT</p><p class="ov-big">AI reads the message. Clear rules decide. A person approves.</p><p class="ov-line">The AI can explain a decision, but it can never make a booking on its own.</p></div>
+<div class="ov-panel ov-accent" style="--i:4"><p class="ov-label">COST</p><p class="ov-big">About $3 a month for the AI</p><p class="ov-line">For roughly 750 late trucks a month, with a hard spending limit. The demo runs free.</p></div>
+<div class="ov-panel" style="--i:5"><p class="ov-label">STATUS</p><p class="ov-big">Built, tested and live online</p><p class="ov-line">Next step: connect a real WhatsApp number and try it at one warehouse.</p></div>
 </div>
-<div class="ov-panel" style="--i:1">
-<p class="ov-label">02 · SOLUTION</p>
-<p class="ov-big">Driver → AI understands → 11 rules check → 30-min hold → planner approves → confirmed</p>
-<p class="ov-line">WhatsApp in English, Hindi or Hinglish. Many drivers at once; nothing fits today → tomorrow’s slot is offered.</p>
-</div>
-<div class="ov-panel" style="--i:2">
-<p class="ov-label">03 · WHY IT’S SAFE</p>
-<p class="ov-big">Ordered locks + re-check + database constraint: 50/50 races, one winner</p>
-<p class="ov-line">No safe slot → a coordinator gets the full case and can take over the chat.</p>
-</div>
-<div class="ov-panel" style="--i:3">
-<p class="ov-label">04 · HOW IT’S BUILT</p>
-<p class="ov-big">WhatsApp → inbox & worker → AI agent (11 tools) → rule engine → PostgreSQL</p>
-<p class="ov-line">Next.js 16 · TypeScript · Neon PostgreSQL · Vercel · Anthropic SDK · outbox + audit</p>
-</div>
-<div class="ov-panel ov-accent" style="--i:4">
-<p class="ov-label">05 · AI &amp; COST</p>
-<p class="ov-big">AI understands and explains. It never books.</p>
-<p class="ov-line">Per month at 750 delays: free model $0 · Haiku ≈ $3 · Sonnet with caching ≈ $20. Daily cap, budget, guided fallback.</p>
-</div>
-<div class="ov-panel" style="--i:5">
-<p class="ov-label">06 · PROOF</p>
-<p class="ov-big">141 tests · 9/9 live AI cases · 35 scenarios · deployed</p>
-<p class="ov-line">Next: live WhatsApp, then a pilot at one facility.</p>
-</div>
-</div>
-<div class="ov-strip"><p class="ov-principle">AI understands · rules decide · humans approve · the database referees</p><p class="ov-url">setuhaul-ops.vercel.app</p></div>
-<aside>One-slide summary for a short pitch or as a leave-behind. Read it top-left to bottom-right: problem, solution, safety, build, AI and cost, proof. Cost figures assume about 8 model calls per delay at measured token use (about 3,450 input and 150 output tokens per call); details in the BRD, section 10.</aside>
+<div class="ov-strip"><p class="ov-principle">AI understands · rules decide · people approve</p><p class="ov-url">setuhaul-ops.vercel.app</p></div>
+<aside>A one-page summary. Read it left to right, top to bottom: problem, solution, safety, who does what, cost, status.</aside>
 </section>

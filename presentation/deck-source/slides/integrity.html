@@ -1,15 +1,16 @@
 <section id="integrity" class="dark">
-<div class="head"><p class="eyebrow">WHY IT’S SAFE · 2</p><h2>Ten trucks, one slot, one winner</h2></div>
+<div class="head"><p class="eyebrow">WHY IT’S SAFE · 2</p><h2>Two trucks never get the same door at the same time</h2></div>
 <div class="split">
 <div class="big-claim">
-<p class="bignum">50/50</p>
-<p>race rounds of 10 simultaneous requests on separate connections: always exactly one winner, zero overlaps.</p>
+<p class="bignum">10 → 1</p>
+<p>Ten drivers asked for the same 12:00 slot at the very same moment. Exactly one got it. The other nine were offered other times straight away.</p>
 </div>
 <div class="layers">
-<div class="layer" style="--i:0"><p class="n">1</p><div><h3>Ordered locks</h3><p class="layer-body">One lock per dock, always taken in the same order.</p></div></div>
-<div class="layer" style="--i:1"><p class="n">2</p><div><h3>Re-check inside</h3><p class="layer-body">Rules run again in the same transaction, on fresh data.</p></div></div>
-<div class="layer" style="--i:2"><p class="n">3</p><div><h3>Database constraint</h3><p class="layer-body">PostgreSQL rejects any overlap, even if code were wrong.</p></div></div>
+<div class="layer" style="--i:0"><p class="n">1</p><div><h3>One at a time</h3><p class="layer-body">Requests for the same door wait in line, like a ticket queue.</p></div></div>
+<div class="layer" style="--i:1"><p class="n">2</p><div><h3>Check again</h3><p class="layer-body">Just before saving, we check the time is still free.</p></div></div>
+<div class="layer" style="--i:2"><p class="n">3</p><div><h3>Final safety net</h3><p class="layer-body">The database itself refuses any double booking, even if everything else failed.</p></div></div>
 </div>
 </div>
-<aside>This is the integrity proof the brief asked for. Three independent layers, and any one of them alone would stop a double booking. We also tested approval racing against hold expiry and against driver withdrawal: exactly one outcome every time.</aside>
+<p class="note">We ran this rush test 50 times. It worked every single time.</p>
+<aside>This is the most important promise: no double bookings. We tested the worst case, ten drivers asking for the same slot at exactly the same moment, fifty times over. Every time, exactly one got it and nine were offered something else. There are three separate protections, and any one of them alone would stop a double booking.</aside>
 </section>
