@@ -16,7 +16,12 @@ export async function demoNow(db?: Db): Promise<Date> {
 export async function setDemoClock(iso: string, mode: "frozen" | "running", actor: string, db?: Db) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) throw new Error("Invalid demo time");
-  await setSetting("demo_clock", { mode, demo_anchor: d.toISOString(), real_anchor: new Date().toISOString() }, actor, db);
+  await setSetting(
+    "demo_clock",
+    { mode, demo_anchor: d.toISOString(), real_anchor: new Date().toISOString() },
+    actor,
+    db,
+  );
 }
 
 /** Format an instant as IST wall-clock HH:MM. */

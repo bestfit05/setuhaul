@@ -12,7 +12,9 @@ async function main() {
   await pool.query(`CREATE TABLE IF NOT EXISTS schema_migrations (
     version TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
   const dir = path.join(process.cwd(), "db", "migrations");
-  const files = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
+  const files = readdirSync(dir)
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
   for (const file of files) {
     const done = await pool.query("SELECT 1 FROM schema_migrations WHERE version = $1", [file]);
     if (done.rowCount) continue;

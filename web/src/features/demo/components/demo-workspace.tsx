@@ -1,93 +1,206 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FlaskConical, LoaderCircle, RefreshCw, Send, ShieldCheck } from "lucide-react";
-import { Badge, PageHeader } from "@/components/ui";
+import { LoaderCircle, RotateCcw, ShieldCheck } from "lucide-react";
+import { PageHeader } from "@/components/ui";
+import { DemoConflictError, fetchDemoView, sendDemoCommand } from "../api-client";
+import { journeySteps, nextStep, suggestions } from "../guidance";
 import { DEMO_SCENARIOS, getDemoScenario } from "../scenarios";
 import type { DemoCommand, DemoLanguage, DemoView } from "../types";
 import { DriverPanel } from "./driver-panel";
-import { EnginePanel, TurnPipeline } from "./engine-panel";
+import { EnginePanel } from "./engine-panel";
+import { JourneyProgress, NextStepBanner } from "./journey";
 import { PlannerPanel } from "./planner-panel";
-import { panelInput, secondaryButton } from "./presentation";
+import { StoryPicker } from "./story-picker";
 
-type PendingAction = DemoCommand["action"] | "loading" | null;
+type Pending = DemoCommand["action"] | "loading" | null;
+
 const LANGUAGES: { id: DemoLanguage; label: string }[] = [
-  { id: "en", label: "English" }, { id: "hi", label: "हिंदी" }, { id: "hinglish", label: "Hinglish" },
+  { id: "en", label: "English" },
+  { id: "hi", label: "हिंदी" },
+  { id: "hinglish", label: "Hinglish" },
 ];
-const CATEGORIES = [...new Set(DEMO_SCENARIOS.map((scenario) => scenario.category))];
 
-async function readView(response: Response): Promise<DemoView> {
-  const payload: DemoView | { error: string } = await response.json();
-  if (!response.ok || "error" in payload) throw new Error("error" in payload ? payload.error : "The sandbox could not complete that request.");
-  return payload;
-}
-
-function getView(signal?: AbortSignal) {
-  return fetch("/api/demo", { cache: "no-store", credentials: "same-origin", signal }).then(readView);
-}
-
-function pendingLabel(action: PendingAction): string {
-  if (action === "loading" || action === "reset") return "Loading the isolated scenario…";
-  if (action === "send") return "Interpreting the driver message and checking the engine…";
-  if (action === "approve") return "Rechecking the hold before the planner decision…";
-  return "Updating your sandbox…";
-}
+const PENDING_COPY: Partial<Record<NonNullable<Pending>, string>> = {
+  loading: "Setting up your private sandbox…",
+  reset: "Loading the situation…",
+  send: "The assistant is reading the message and checking every dock…",
+  select: "Holding the slot…",
+  approve: "Re-checking all rules before confirming…",
+};
 
 /**
- * Client orchestration only. The API owns state and decisions; panels never calculate capacity,
- * invent outcomes, or send messages to a real driver. Reconciliation handles concurrent updates.
+ * Demo studio: a guided, self-explaining walkthrough of one delayed truck.
+ * This component only orchestrates; the API owns state, rules and outcomes.
  */
 export function DemoWorkspace({ initialScenario }: { initialScenario?: string }) {
-  // A URL preset starts a new client lifecycle; the API still owns the session reset.
+  // A different URL preset starts a fresh client lifecycle.
   return <DemoSession key={initialScenario ?? "current"} initialScenario={initialScenario} />;
 }
 
 function DemoSession({ initialScenario }: { initialScenario?: string }) {
+  const { view, pending, error, run, retry } = useDemoSession(initialScenario);
+  const busy = pending !== null;
+  const scenario = getDemoScenario(view?.scenarioId ?? initialScenario ?? "delay");
+  const send = (command: DemoCommand) => void run(command);
+
+  return (
+    <div className="demo-studio space-y-6">
+      <PageHeader
+        title="Demo studio"
+        description="Play both sides of a real delay: the truck driver on WhatsApp and the warehouse planner. Follow the highlighted step — it takes about a minute."
+        actions={
+          view && (
+            <>
+              <div className="demo-segment" role="group" aria-label="Driver language">
+                {LANGUAGES.map((language) => (
+                  <button
+                    key={language.id}
+                    type="button"
+                    disabled={busy}
+                    aria-pressed={view.language === language.id}
+                    onClick={() => send({ action: "language", language: language.id })}
+                  >
+                    {language.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => send({ action: "reset", scenarioId: scenario.id })}
+                className="app-btn app-btn-ghost"
+              >
+                <RotateCcw aria-hidden className="h-4 w-4" />
+                Start over
+              </button>
+            </>
+          )
+        }
+      />
+
+      <StoryPicker
+        selectedId={scenario.id}
+        disabled={busy || !view}
+        onSelect={(scenarioId) => send({ action: "reset", scenarioId })}
+      />
+
+      {error && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+        >
+          <p>{error}</p>
+          {!view && (
+            <button
+              type="button"
+              onClick={retry}
+              disabled={busy}
+              className="font-semibold underline underline-offset-2"
+            >
+              Try again
+            </button>
+          )}
+        </div>
+      )}
+
+      {!view && busy && <StudioSkeleton />}
+
+      {view && (
+        <div aria-busy={busy} className="space-y-6">
+          <section aria-labelledby="journey-heading" className="space-y-3">
+            <h2 id="journey-heading" className="demo-eyebrow">
+              2 · Follow the journey
+            </h2>
+            <JourneyProgress steps={journeySteps(view)} />
+            <NextStepBanner step={nextStep(view, scenario.sample)} busy={busy} onCommand={send} />
+            <p className="demo-busy" data-visible={busy || undefined} role="status" aria-live="polite">
+              {busy && (
+                <>
+                  <LoaderCircle aria-hidden className="h-4 w-4 animate-spin" />
+                  {PENDING_COPY[pending!] ?? "Updating…"}
+                </>
+              )}
+            </p>
+          </section>
+
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
+            <DriverPanel
+              key={`driver-${view.scenarioId}`}
+              view={view}
+              busy={busy}
+              suggestions={suggestions(view, scenario.sample)}
+              onCommand={run}
+            />
+            <PlannerPanel key={`planner-${view.scenarioId}`} view={view} busy={busy} onCommand={run} />
+          </div>
+
+          <EnginePanel view={view} />
+
+          <p className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+            <ShieldCheck aria-hidden className="h-4 w-4 text-emerald-600" />
+            Private sandbox: nothing here touches real bookings or sends real WhatsApp messages.
+            <span className="text-slate-400">
+              · Replies by {view.answerMode === "model" ? "the AI model" : "the guided assistant"} · Data from the 4 Aug
+              2026 snapshot (IST)
+            </span>
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Loads the session, applies one command at a time and recovers from lost responses. */
+function useDemoSession(initialScenario?: string) {
   const [view, setView] = useState<DemoView | null>(null);
-  const [pending, setPending] = useState<PendingAction>("loading");
+  const [pending, setPending] = useState<Pending>("loading");
   const [error, setError] = useState<string | null>(null);
-  const [reload, setReload] = useState(0);
+  const [attempt, setAttempt] = useState(0);
   const inFlight = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-    void (async () => {
+    (async () => {
       try {
-        let next = await getView(controller.signal);
-        const requestedScenario = initialScenario && DEMO_SCENARIOS.some((scenario) => scenario.id === initialScenario) ? initialScenario : null;
-        if (requestedScenario && next.scenarioId !== requestedScenario) {
-          next = await readView(await fetch("/api/demo", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: crypto.randomUUID(), action: "reset", scenarioId: requestedScenario }), signal: controller.signal }));
-        }
+        let next = await fetchDemoView(controller.signal);
+        const preset = DEMO_SCENARIOS.some((s) => s.id === initialScenario) ? initialScenario : undefined;
+        if (preset && next.scenarioId !== preset)
+          next = await sendDemoCommand({ action: "reset", scenarioId: preset }, controller.signal);
         if (active) setView(next);
       } catch (cause) {
-        if (active && !controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Could not load your demo session.");
+        if (active && !controller.signal.aborted) setError(messageOf(cause, "Could not load your demo session."));
       } finally {
         if (active) setPending(null);
       }
     })();
-    return () => { active = false; controller.abort(); };
-  }, [initialScenario, reload]);
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [initialScenario, attempt]);
 
-  const command = useCallback(async (input: DemoCommand): Promise<boolean> => {
+  const run = useCallback(async (command: DemoCommand): Promise<boolean> => {
     if (inFlight.current) return false;
     inFlight.current = true;
-    setPending(input.action);
+    setPending(command.action);
     setError(null);
     try {
-      const response = await fetch("/api/demo", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: crypto.randomUUID(), ...input }) });
-      if (response.status === 409) {
-        const failure = await response.json() as { error?: string };
-        setView(await getView());
-        setError(failure.error ?? "This session changed elsewhere. The latest state has been loaded; review it before trying again.");
-        return false;
-      }
-      setView(await readView(response));
+      setView(await sendDemoCommand(command));
       return true;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The request could not be completed.");
-      // A response can be lost after a server commit. Reload facts before permitting another action.
-      try { setView(await getView()); } catch { /* Keep the last known state and the actionable error. */ }
+      setError(
+        cause instanceof DemoConflictError
+          ? `${cause.message} The latest state is loaded; please check it and try again.`
+          : messageOf(cause, "That did not work. Please try again."),
+      );
+      // The server may have committed before the response was lost: reload facts before the next action.
+      try {
+        setView(await fetchDemoView());
+      } catch {
+        /* keep the last known state */
+      }
       return false;
     } finally {
       inFlight.current = false;
@@ -95,33 +208,24 @@ function DemoSession({ initialScenario }: { initialScenario?: string }) {
     }
   }, []);
 
-  const busy = pending !== null;
-  const scenario = getDemoScenario(view?.scenarioId ?? initialScenario ?? "delay");
+  const retry = () => {
+    setPending("loading");
+    setError(null);
+    setAttempt((n) => n + 1);
+  };
+  return { view, pending, error, run, retry };
+}
 
+const messageOf = (cause: unknown, fallback: string) => (cause instanceof Error ? cause.message : fallback);
+
+function StudioSkeleton() {
   return (
-    <div className="space-y-6">
-      <PageHeader title="Demo simulator" description="Play the driver and the planner. Watch a real scheduling decision move from conversation to feasible options and approval." actions={<span className="inline-flex items-center gap-1.5 rounded-lg bg-[#eaf3ed] px-3 py-2 text-xs font-medium text-[#537562]"><FlaskConical aria-hidden className="h-3.5 w-3.5" />Isolated sandbox</span>} />
-
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-5">
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto]">
-          <div><label htmlFor="demo-scenario" className="mb-2 block text-xs font-semibold text-slate-600">Choose a scenario</label><select id="demo-scenario" value={scenario.id} disabled={busy || !view} onChange={(event) => void command({ action: "reset", scenarioId: event.target.value })} className={`${panelInput} max-w-md`}>
-            {CATEGORIES.map((category) => <optgroup key={category} label={category}>{DEMO_SCENARIOS.filter((item) => item.category === category).map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</optgroup>)}
-          </select><p className="mt-2 max-w-2xl text-xs leading-relaxed text-slate-400">{scenario.description}</p></div>
-          <div className="flex flex-wrap items-start gap-4"><fieldset><legend className="mb-2 text-xs font-semibold text-slate-600">Driver language</legend><div className="inline-flex rounded-lg bg-[#edf2ee] p-1">{LANGUAGES.map((language) => <button key={language.id} type="button" disabled={busy || !view} aria-pressed={view?.language === language.id} onClick={() => void command({ action: "language", language: language.id })} className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${view?.language === language.id ? "bg-white text-[#146c54]" : "text-slate-500 hover:text-slate-800"}`}>{language.label}</button>)}</div></fieldset><div className="pt-6"><button disabled={busy || !view} onClick={() => void command({ action: "reset", scenarioId: scenario.id })} className={secondaryButton}><RefreshCw aria-hidden className="h-3.5 w-3.5" />Reset</button></div></div>
-        </div>
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-4"><div className="min-w-0 flex-1"><p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-slate-400">Scenario message</p><p className="text-sm leading-relaxed text-slate-600" lang={scenario.language === "hi" ? "hi" : "en"}>{scenario.sample}</p></div><button disabled={busy || !view} onClick={() => void command({ action: "send", text: scenario.sample })} className={`${secondaryButton} shrink-0`}><Send aria-hidden className="h-3.5 w-3.5" />Send sample message</button></div>
+    <div className="grid gap-6 lg:grid-cols-[440px_1fr]" aria-hidden>
+      <div className="app-skeleton h-[560px]" />
+      <div className="space-y-4">
+        <div className="app-skeleton h-64" />
+        <div className="app-skeleton h-32" />
       </div>
-
-      {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-relaxed text-rose-800"><p>{error}</p>{!view && <button onClick={() => { setPending("loading"); setError(null); setReload((value) => value + 1); }} disabled={busy} className="font-medium underline underline-offset-2">Try again</button>}</div>}
-      {busy && <div role="status" aria-live="polite" className="flex items-center gap-2 text-sm text-[#537562]"><LoaderCircle aria-hidden className="h-4 w-4 animate-spin" />{pendingLabel(pending)}</div>}
-
-      {view && <div aria-busy={busy} className="space-y-6">
-        <TurnPipeline trace={view.trace} />
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs"><p className="inline-flex items-center gap-2 text-slate-400"><ShieldCheck aria-hidden className="h-3.5 w-3.5 text-[#6d8877]" />Changes are saved only in your session. No real WhatsApp messages are sent.</p><span className="inline-flex items-center gap-2"><span className="text-slate-400">{view.interpretation ? "Last interpretation" : "Interpreter mode"}</span><Badge tone={view.answerMode === "model" ? "success" : "neutral"}>{view.answerMode === "model" ? "AI model" : "Guided fallback"}</Badge></span></div>
-        {view.aiNote && <p className="-mt-3 text-xs leading-relaxed text-slate-400">{view.aiNote}</p>}
-        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]"><div className="min-w-0 space-y-5"><DriverPanel key={`driver-${view.scenarioId}`} view={view} busy={busy} onCommand={command} /><EnginePanel view={view} /></div><div className="min-w-0"><PlannerPanel key={`planner-${view.scenarioId}`} view={view} busy={busy} onCommand={command} /></div></div>
-        <p className="text-[10px] leading-relaxed text-slate-400">Session {view.sessionId.slice(0, 8)} · {view.turnCount} driver turn{view.turnCount === 1 ? "" : "s"} · Dock planning uses the supplied 4 August 2026 snapshot in Asia/Kolkata.</p>
-      </div>}
     </div>
   );
 }

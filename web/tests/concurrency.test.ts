@@ -7,7 +7,18 @@ import { approveRequest, expireStale, requestReplacement, withdrawRequest } from
 import { getPool, one, q, withTx } from "@/lib/db";
 import { resetDb, slotAt } from "./helpers";
 
-const COMPETITORS = ["SHP1006", "SHP1018", "SHP1013", "SHP1007", "SHP1004", "SHP1009", "SHP1014", "SHP1003", "SHP1005", "SHP1017"];
+const COMPETITORS = [
+  "SHP1006",
+  "SHP1018",
+  "SHP1013",
+  "SHP1007",
+  "SHP1004",
+  "SHP1009",
+  "SHP1014",
+  "SHP1003",
+  "SHP1005",
+  "SHP1017",
+];
 const ROUNDS = Number(process.env.RACE_ROUNDS ?? 20);
 
 const OVERLAP_SQL = `SELECT a.reservation_id, b.reservation_id FROM reservations a JOIN reservations b
@@ -27,14 +38,17 @@ describe("integrity under concurrency", () => {
     for (let round = 0; round < ROUNDS; round++) {
       if (round > 0) await resetDb();
       const slot = await slotAt("D4", "15:00");
-      const results = await Promise.all(COMPETITORS.map((sid, i) =>
-        requestReplacement({ shipmentId: sid, slotId: slot, requestedBy: `driver:race-${i}` })));
+      const results = await Promise.all(
+        COMPETITORS.map((sid, i) =>
+          requestReplacement({ shipmentId: sid, slotId: slot, requestedBy: `driver:race-${i}` }),
+        ),
+      );
       const wins = results.filter((r) => r.status === "PENDING_APPROVAL");
       outcomes.push(wins.length);
       expect(wins.length).toBe(1);
       for (const r of results) {
         if (r.status !== "PENDING_APPROVAL") {
-          expect(r.status).toBe("CONFLICT");             // accurate loser response
+          expect(r.status).toBe("CONFLICT"); // accurate loser response
           expect(r.reasons!.join()).toMatch(/already booked or requested/);
         }
       }
@@ -49,22 +63,32 @@ describe("integrity under concurrency", () => {
       if (round > 0) await resetDb();
       const slot = await slotAt("D4", "15:00");
       const req = await requestReplacement({ shipmentId: "SHP1006", slotId: slot, requestedBy: "driver:DRV006" });
-      await q(`UPDATE booking_requests SET expires_at = now() + interval '30 milliseconds' WHERE request_id = $1`, [req.request_id]);
-      await q(`UPDATE reservations SET expires_at = now() + interval '30 milliseconds' WHERE request_id = $1`, [req.request_id]);
+      await q(`UPDATE booking_requests SET expires_at = now() + interval '30 milliseconds' WHERE request_id = $1`, [
+        req.request_id,
+      ]);
+      await q(`UPDATE reservations SET expires_at = now() + interval '30 milliseconds' WHERE request_id = $1`, [
+        req.request_id,
+      ]);
       await new Promise((r) => setTimeout(r, 20 + (round % 3) * 10));
       const [approval] = await Promise.all([
         approveRequest(req.request_id!, "planner").catch((e) => ({ status: `ERR ${e.message}` })),
         withTx((tx) => expireStale(tx)),
       ]);
-      const r = (await one(`SELECT status, resulting_appointment_id FROM booking_requests WHERE request_id = $1`, [req.request_id]))!;
+      const r = (await one(`SELECT status, resulting_appointment_id FROM booking_requests WHERE request_id = $1`, [
+        req.request_id,
+      ]))!;
       const rsv = (await one(`SELECT status, kind FROM reservations WHERE request_id = $1`, [req.request_id]))!;
       if (r.status === "APPROVED") {
         expect(rsv).toEqual({ status: "ACTIVE", kind: "BOOKING" });
-        expect((await one(`SELECT appointment_status FROM appointments WHERE appointment_id='APT1006'`))!.appointment_status).toBe("CANCELLED");
+        expect(
+          (await one(`SELECT appointment_status FROM appointments WHERE appointment_id='APT1006'`))!.appointment_status,
+        ).toBe("CANCELLED");
       } else {
         expect(r.status).toBe("EXPIRED");
         expect(rsv.status).toBe("EXPIRED");
-        expect((await one(`SELECT appointment_status FROM appointments WHERE appointment_id='APT1006'`))!.appointment_status).toBe("CONFIRMED");
+        expect(
+          (await one(`SELECT appointment_status FROM appointments WHERE appointment_id='APT1006'`))!.appointment_status,
+        ).toBe("CONFIRMED");
         expect(["EXPIRED", "ALREADY_EXPIRED"]).toContain((approval as { status: string }).status);
       }
       expect(await q(DUP_CURRENT_SQL)).toEqual([]);
@@ -76,7 +100,10 @@ describe("integrity under concurrency", () => {
       if (round > 0) await resetDb();
       const slot = await slotAt("D4", "15:00");
       const req = await requestReplacement({ shipmentId: "SHP1006", slotId: slot, requestedBy: "driver:DRV006" });
-      const [a, w] = await Promise.all([approveRequest(req.request_id!, "planner"), withdrawRequest(req.request_id!, "driver:DRV006")]);
+      const [a, w] = await Promise.all([
+        approveRequest(req.request_id!, "planner"),
+        withdrawRequest(req.request_id!, "driver:DRV006"),
+      ]);
       const statuses = [a.status, w.status];
       expect(statuses.filter((s) => s === "APPROVED" || s === "WITHDRAWN").length).toBe(1);
       expect(await q(OVERLAP_SQL)).toEqual([]);

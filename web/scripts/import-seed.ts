@@ -14,13 +14,34 @@ import { DEFAULT_SETTINGS } from "../src/domain/settings";
 const SOURCE = path.resolve(process.cwd(), "..", "SetuHaul_Data_Package", "setuhaul_freight_operations.db");
 
 const ORDER = [
-  "carriers", "drivers", "vehicle_types", "vehicles", "facilities", "docks", "facility_contacts", "facility_rules",
-  "shipments", "eta_updates", "appointment_slots", "appointments", "dock_status_events", "facility_checkins",
-  "chat_threads", "chat_messages", "driver_exceptions", "operational_messages",
+  "carriers",
+  "drivers",
+  "vehicle_types",
+  "vehicles",
+  "facilities",
+  "docks",
+  "facility_contacts",
+  "facility_rules",
+  "shipments",
+  "eta_updates",
+  "appointment_slots",
+  "appointments",
+  "dock_status_events",
+  "facility_checkins",
+  "chat_threads",
+  "chat_messages",
+  "driver_exceptions",
+  "operational_messages",
 ];
 const BOOL_COLS = new Set([
-  "active_flag", "refrigerated_flag", "refrigeration_capable", "temperature_control_required",
-  "supports_refrigerated", "is_current", "is_duplicate", "requires_human_review",
+  "active_flag",
+  "refrigerated_flag",
+  "refrigeration_capable",
+  "temperature_control_required",
+  "supports_refrigerated",
+  "is_current",
+  "is_duplicate",
+  "requires_human_review",
 ]);
 // self-references inserted as NULL first, then patched
 const SELF_REF: Record<string, [string, string]> = {
@@ -28,8 +49,17 @@ const SELF_REF: Record<string, [string, string]> = {
   operational_messages: ["reply_to_message_id", "operational_message_id"],
 };
 const APP_TABLES = [
-  "audit_events", "usage_counters", "outbound_messages", "inbound_events", "escalation_cases", "reservations",
-  "booking_requests", "interpretations", "conversation_state", "channel_identities", "app_settings",
+  "audit_events",
+  "usage_counters",
+  "outbound_messages",
+  "inbound_events",
+  "escalation_cases",
+  "reservations",
+  "booking_requests",
+  "interpretations",
+  "conversation_state",
+  "channel_identities",
+  "app_settings",
 ];
 
 async function main() {
@@ -122,7 +152,9 @@ async function main() {
     const pg = (await pool.query(`SELECT COUNT(*)::int AS n FROM ${table}`)).rows[0].n;
     const flag = pg === counts[table] ? "ok" : "MISMATCH";
     if (flag !== "ok") ok = false;
-    console.log(`${table.padEnd(22)} source=${String(counts[table]).padStart(3)} postgres=${String(pg).padStart(3)} ${flag}`);
+    console.log(
+      `${table.padEnd(22)} source=${String(counts[table]).padStart(3)} postgres=${String(pg).padStart(3)} ${flag}`,
+    );
   }
   const rsv = (await pool.query("SELECT COUNT(*)::int AS n FROM reservations")).rows[0].n;
   console.log(`reservations (legacy)  ${rsv}`);

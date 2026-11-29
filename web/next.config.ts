@@ -6,7 +6,9 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["pg"],
   turbopack: {
     rules: {
-      "*.css": {
+      // Only the global stylesheet needs Tailwind. Matching "*.css" would also rewrite *.module.css files
+      // and silently strip their scoped class names.
+      "globals.css": {
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",
       },

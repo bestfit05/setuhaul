@@ -54,7 +54,7 @@ The public simulator is a separate application boundary. It reuses the pure engi
 - `src/features/demo/` owns public demo contracts, command validation, scenario catalog, fixture hydration, interpretation, state transitions, persistence and client panels. The API route is orchestration; UI panels display server facts and issue commands rather than calculating capacity.
 - `src/lib/staff.ts` separates public workspace readers from authenticated staff. Real mutations still require role/facility checks. Public browsing and demo commands do not run the operational worker.
 
-The domain boundary checks shipment eligibility. Engine rules F1–F11 check destination, dock type and weight, open resources, outages, arrival readiness, continuous unloading coverage, finish deadlines, facility rules, reservations and physical dock occupancy. Ranking is deterministic: earliest start, fewer covered slot windows, dock code, then slot ID. It never displaces a commitment or silently reprioritizes another truck. See the [engine guide](../src/engine/README.md) for the exact contract and extension policy.
+The domain boundary checks shipment eligibility. Engine rules F1–F11 check destination, dock type and weight, open resources, outages, arrival readiness, continuous unloading coverage, finish deadlines, facility rules, reservations and physical dock occupancy. Ranking is deterministic: earliest start, fewer covered slot windows, dock code, then slot ID. It never displaces a commitment or silently reprioritizes another truck. See the [engine guide](../../web/src/engine/README.md) for the exact contract and extension policy.
 
 ## Demo API, database and isolation
 
@@ -88,7 +88,7 @@ npm run db:bootstrap
 npm run dev
 ```
 
-See the [README](../README.md) for environment values. Upgrading an existing environment requires the migration, not a reset or reseed. Deployment scripts `db:migrate:prod`, `db:seed:prod` and `db:bootstrap:prod` read environment variables from the shell. Keep credentials in the local/deployment environment. PostgreSQL relational tables plus JSONB satisfy the current storage needs without another NoSQL service.
+See the [README](../../web/README.md) for environment values. Upgrading an existing environment requires the migration, not a reset or reseed. Deployment scripts `db:migrate:prod`, `db:seed:prod` and `db:bootstrap:prod` read environment variables from the shell. Keep credentials in the local/deployment environment. PostgreSQL relational tables plus JSONB satisfy the current storage needs without another NoSQL service.
 
 Vercel serves the Next.js app with `web` as project root. `vercel.json` defines a daily `/api/jobs/tick` invocation; webhooks and authenticated operations also wake the operational worker. This is a database queue with opportunistic execution, not a continuously running worker. The public simulator depends on none of those wakeups. Migration is an explicit deployment step; `npm run build` does not provision or modify the database.
 

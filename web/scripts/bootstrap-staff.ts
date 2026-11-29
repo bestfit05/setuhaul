@@ -6,10 +6,30 @@ import { upsertStaffUser } from "../src/lib/staff-admin";
 import { getPool } from "../src/lib/db";
 
 const ACCOUNTS = [
-  { email: "admin@setuhaul.demo", name: "Asha (Admin)", role: "ADMIN" as const, facilities: ["FAC-JAI-01", "FAC-GGN-01"] },
-  { email: "planner.jaipur@setuhaul.demo", name: "Priya (Planner, Jaipur)", role: "PLANNER" as const, facilities: ["FAC-JAI-01"] },
-  { email: "planner.gurugram@setuhaul.demo", name: "Gaurav (Planner, Gurugram)", role: "PLANNER" as const, facilities: ["FAC-GGN-01"] },
-  { email: "coordinator@setuhaul.demo", name: "Kabir (Coordinator)", role: "COORDINATOR" as const, facilities: ["FAC-JAI-01", "FAC-GGN-01"] },
+  {
+    email: "admin@setuhaul.demo",
+    name: "Asha (Admin)",
+    role: "ADMIN" as const,
+    facilities: ["FAC-JAI-01", "FAC-GGN-01"],
+  },
+  {
+    email: "planner.jaipur@setuhaul.demo",
+    name: "Priya (Planner, Jaipur)",
+    role: "PLANNER" as const,
+    facilities: ["FAC-JAI-01"],
+  },
+  {
+    email: "planner.gurugram@setuhaul.demo",
+    name: "Gaurav (Planner, Gurugram)",
+    role: "PLANNER" as const,
+    facilities: ["FAC-GGN-01"],
+  },
+  {
+    email: "coordinator@setuhaul.demo",
+    name: "Kabir (Coordinator)",
+    role: "COORDINATOR" as const,
+    facilities: ["FAC-JAI-01", "FAC-GGN-01"],
+  },
 ];
 
 async function main() {
@@ -25,4 +45,7 @@ async function main() {
   await getPool().end();
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

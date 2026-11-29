@@ -74,7 +74,7 @@
 2. **Driver enrollment:** add a WhatsApp number for a driver (TEST or LIVE) only after the driver agrees. Seed phone numbers are fictional and must never be messaged.
 3. **Policy and cost:** request and proposal holding time, zero-cost mode, daily model and WhatsApp caps, template permission, fault injection (fail the next N simulator sends for a demo), and the demo clock.
 4. **Integration health:** database, AI agent (active or fallback-only, and why), WhatsApp inbound and outbound (masked identifiers), outbox status counts, usage today. **Run background jobs now.**
-5. **Failed inbound events** with retry state. **Export** operational data as JSON. Backup and restore are in [05 §8](05-runbook.md#8-backup-export-restore-and-rollback).
+5. **Failed inbound events** with retry state. **Export** operational data as JSON. Backup and restore are in [05 §8](A3-runbook.md#8-backup-export-restore-and-rollback).
 
 ## 6. Standard operating procedures
 

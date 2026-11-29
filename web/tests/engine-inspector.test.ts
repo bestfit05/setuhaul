@@ -9,7 +9,9 @@ describe("engine inspector requests", () => {
     const changed = inspectDemoSlots({ shipment: "SHP1006", eta: "12:00" }, facilities);
     expect(changed.error).toBeNull();
     expect(changed.result?.earliest).toBe(new Date("2026-08-04T12:30:00+05:30").toISOString());
-    expect(changed.result?.options.every((option) => new Date(option.start) >= new Date(changed.result!.earliest))).toBe(true);
+    expect(
+      changed.result?.options.every((option) => new Date(option.start) >= new Date(changed.result!.earliest)),
+    ).toBe(true);
     const original = inspectDemoSlots({ shipment: "SHP1006" }, facilities);
     expect(original.shipment?.effective_eta.toISOString()).toBe(new Date("2026-08-04T11:20:00+05:30").toISOString());
   });
@@ -44,18 +46,32 @@ describe("engine inspector requests", () => {
     expect(result.result).toBeNull();
   });
 
-  it.each(["dock_in_ts", "unload_start_ts"] as const)("keeps physical work fixed when only %s records its start", (timestamp) => {
-    const shipments = snapshot.demoShipments();
-    const read = vi.spyOn(snapshot, "demoShipments").mockImplementation(() => shipments.map((shipment) => shipment.shipment_id === "SHP1002" ? {
-      ...shipment, status: "WAITING", checkin: { ...shipment.checkin!,
-        dock_in_ts: timestamp === "dock_in_ts" ? shipment.checkin!.dock_in_ts : null,
-        unload_start_ts: timestamp === "unload_start_ts" ? shipment.checkin!.unload_start_ts : null,
-      },
-    } : shipment));
-    try {
-      const result = inspectDemoSlots({ shipment: "SHP1002" }, facilities);
-      expect(result.inProgress).toBe(true);
-      expect(result.result).toBeNull();
-    } finally { read.mockRestore(); }
-  });
+  it.each(["dock_in_ts", "unload_start_ts"] as const)(
+    "keeps physical work fixed when only %s records its start",
+    (timestamp) => {
+      const shipments = snapshot.demoShipments();
+      const read = vi.spyOn(snapshot, "demoShipments").mockImplementation(() =>
+        shipments.map((shipment) =>
+          shipment.shipment_id === "SHP1002"
+            ? {
+                ...shipment,
+                status: "WAITING",
+                checkin: {
+                  ...shipment.checkin!,
+                  dock_in_ts: timestamp === "dock_in_ts" ? shipment.checkin!.dock_in_ts : null,
+                  unload_start_ts: timestamp === "unload_start_ts" ? shipment.checkin!.unload_start_ts : null,
+                },
+              }
+            : shipment,
+        ),
+      );
+      try {
+        const result = inspectDemoSlots({ shipment: "SHP1002" }, facilities);
+        expect(result.inProgress).toBe(true);
+        expect(result.result).toBeNull();
+      } finally {
+        read.mockRestore();
+      }
+    },
+  );
 });

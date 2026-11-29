@@ -19,11 +19,27 @@ export interface DockResource {
   dock_status: string;
 }
 
-export interface SlotWindow { slot_id: string; start: Date; end: Date; status: string }
-export interface TimeInterval { start: Date; end: Date }
-export interface DockOutage extends TimeInterval { type: string }
-export interface ReservationInterval extends TimeInterval { shipment_id: string; kind: string; request_id: string | null }
-export interface OccupancyInterval extends TimeInterval { shipment_id: string }
+export interface SlotWindow {
+  slot_id: string;
+  start: Date;
+  end: Date;
+  status: string;
+}
+export interface TimeInterval {
+  start: Date;
+  end: Date;
+}
+export interface DockOutage extends TimeInterval {
+  type: string;
+}
+export interface ReservationInterval extends TimeInterval {
+  shipment_id: string;
+  kind: string;
+  request_id: string | null;
+}
+export interface OccupancyInterval extends TimeInterval {
+  shipment_id: string;
+}
 
 /** Database snapshot used by pure evaluation. It is never mutated by the engine. */
 export interface FacilityState {
@@ -59,7 +75,10 @@ export interface SearchInput {
   ownRequestId?: string | null;
 }
 
-export interface Evaluation { option: Option | null; failed: RuleCode[] }
+export interface Evaluation {
+  option: Option | null;
+  failed: RuleCode[];
+}
 export interface SearchResult {
   options: Option[];
   earliest: string;

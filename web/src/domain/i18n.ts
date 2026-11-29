@@ -14,7 +14,8 @@ const T: Record<string, Record<Lang, string>> = {
   request_pending: {
     en: "Requested: Dock {dock}, {start}-{end} for {order}. Pending warehouse approval (ref {request}). Your current booking stays valid until then.",
     hi: "अनुरोध भेजा गया: डॉक {dock}, {start}-{end} ({order})। वेयरहाउस की मंज़ूरी बाकी है (रेफ़ {request})। तब तक आपकी मौजूदा बुकिंग मान्य रहेगी।",
-    hinglish: "Request bhej di: Dock {dock}, {start}-{end} ({order}). Warehouse approval pending hai (ref {request}). Tab tak aapki purani booking valid hai.",
+    hinglish:
+      "Request bhej di: Dock {dock}, {start}-{end} ({order}). Warehouse approval pending hai (ref {request}). Tab tak aapki purani booking valid hai.",
   },
   approved: {
     en: "Confirmed: Dock {dock}, {start}-{end} for {order}. Booking {appointment}.",
@@ -24,22 +25,26 @@ const T: Record<string, Record<Lang, string>> = {
   rejected: {
     en: "Your request for Dock {dock} {start} was not approved: {reason}. Your existing booking is unchanged. Reply to see other options.",
     hi: "डॉक {dock} {start} का अनुरोध मंज़ूर नहीं हुआ: {reason}। आपकी मौजूदा बुकिंग वैसी ही है। दूसरे विकल्प देखने के लिए जवाब दें।",
-    hinglish: "Dock {dock} {start} ki request approve nahi hui: {reason}. Aapki purani booking same hai. Dusre options ke liye reply karein.",
+    hinglish:
+      "Dock {dock} {start} ki request approve nahi hui: {reason}. Aapki purani booking same hai. Dusre options ke liye reply karein.",
   },
   conflict: {
     en: "Dock {dock} {start} is no longer available ({reason}), so it could not be confirmed. Your existing booking is unchanged. Reply to see current options.",
     hi: "डॉक {dock} {start} अब उपलब्ध नहीं है ({reason}), इसलिए पुष्टि नहीं हो सकी। आपकी मौजूदा बुकिंग वैसी ही है। नए विकल्पों के लिए जवाब दें।",
-    hinglish: "Dock {dock} {start} ab available nahi hai ({reason}), isliye confirm nahi hua. Purani booking same hai. Naye options ke liye reply karein.",
+    hinglish:
+      "Dock {dock} {start} ab available nahi hai ({reason}), isliye confirm nahi hua. Purani booking same hai. Naye options ke liye reply karein.",
   },
   expired: {
     en: "Your request for Dock {dock} {start} expired before approval. Your existing booking is unchanged. Reply to check again.",
     hi: "डॉक {dock} {start} का अनुरोध मंज़ूरी से पहले समाप्त हो गया। आपकी मौजूदा बुकिंग वैसी ही है। दोबारा देखने के लिए जवाब दें।",
-    hinglish: "Dock {dock} {start} ki request approval se pehle expire ho gayi. Purani booking same hai. Dobara check karne ke liye reply karein.",
+    hinglish:
+      "Dock {dock} {start} ki request approval se pehle expire ho gayi. Purani booking same hai. Dobara check karne ke liye reply karein.",
   },
   proposal: {
     en: "The warehouse suggests Dock {dock}, {start}-{end} for {order} instead. Reply YES to accept or NO to decline (valid until {until}).",
     hi: "वेयरहाउस इसके बजाय डॉक {dock}, {start}-{end} ({order}) सुझा रहा है। मंज़ूर करने के लिए YES, मना करने के लिए NO भेजें ({until} तक मान्य)।",
-    hinglish: "Warehouse iske badle Dock {dock}, {start}-{end} ({order}) suggest kar raha hai. Accept ke liye YES, mana karne ke liye NO bhejiye ({until} tak valid).",
+    hinglish:
+      "Warehouse iske badle Dock {dock}, {start}-{end} ({order}) suggest kar raha hai. Accept ke liye YES, mana karne ke liye NO bhejiye ({until} tak valid).",
   },
   cancelled: {
     en: "Your booking {appointment} for {order} has been cancelled.",
@@ -49,12 +54,14 @@ const T: Record<string, Record<Lang, string>> = {
   escalated: {
     en: "I couldn't find a safe automatic option, so I've passed this to the operations team with all your details (case {case}). A coordinator will contact you. You don't need to repeat anything.",
     hi: "मुझे कोई सुरक्षित स्वचालित विकल्प नहीं मिला, इसलिए आपकी पूरी जानकारी ऑपरेशंस टीम को भेज दी है (केस {case})। कोऑर्डिनेटर आपसे संपर्क करेंगे। कुछ दोहराने की ज़रूरत नहीं है।",
-    hinglish: "Koi safe automatic option nahi mila, isliye poori details operations team ko bhej di hain (case {case}). Coordinator aapse contact karenge. Kuch repeat karne ki zaroorat nahi.",
+    hinglish:
+      "Koi safe automatic option nahi mila, isliye poori details operations team ko bhej di hain (case {case}). Coordinator aapse contact karenge. Kuch repeat karne ki zaroorat nahi.",
   },
   unknown_sender: {
     en: "This number isn't registered with SetuHaul. Please ask your carrier or dispatcher to enroll it. No shipment details can be shared until then.",
     hi: "यह नंबर SetuHaul में पंजीकृत नहीं है। कृपया अपने कैरियर या डिस्पैचर से इसे जुड़वाएँ। तब तक कोई शिपमेंट जानकारी साझा नहीं की जा सकती।",
-    hinglish: "Yeh number SetuHaul mein registered nahi hai. Apne carrier ya dispatcher se enroll karwaiye. Tab tak shipment details share nahi ho sakti.",
+    hinglish:
+      "Yeh number SetuHaul mein registered nahi hai. Apne carrier ya dispatcher se enroll karwaiye. Tab tak shipment details share nahi ho sakti.",
   },
   human_joined: {
     en: "A SetuHaul coordinator has joined this chat.",
@@ -85,6 +92,7 @@ export function normalizeLang(v: string | null | undefined): Lang | null {
 /** Cheap script detection used when no explicit preference exists. */
 export function detectLang(text: string): Lang {
   if (/[ऀ-ॿ]/.test(text)) return "hi";
-  if (/\b(hai|nahi|kya|mein|bhai|der|ghanta|pahunch|kal|abhi|chahiye|karo|kar do|wala|jaldi)\b/i.test(text)) return "hinglish";
+  if (/\b(hai|nahi|kya|mein|bhai|der|ghanta|pahunch|kal|abhi|chahiye|karo|kar do|wala|jaldi)\b/i.test(text))
+    return "hinglish";
   return "en";
 }

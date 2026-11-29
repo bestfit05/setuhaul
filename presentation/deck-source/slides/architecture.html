@@ -1,0 +1,20 @@
+<section id="architecture">
+<p class="eyebrow">HOW IT’S BUILT</p>
+<h2>High-level design</h2>
+<div class="arch">
+<div class="node" style="--i:0"><h3>WhatsApp</h3><p>Meta or Twilio, signed webhooks</p></div>
+<x-shape kind="arrow-right" class="arrow"></x-shape>
+<div class="node" style="--i:1"><h3>Inbox + worker</h3><p>Store first, then process; dedupe and retry</p></div>
+<x-shape kind="arrow-right" class="arrow"></x-shape>
+<div class="node key" style="--i:2"><h3>AI agent</h3><p>11 safe tools, max 10 steps, guided fallback</p></div>
+<x-shape kind="arrow-right" class="arrow"></x-shape>
+<div class="node key" style="--i:3"><h3>Rule engine</h3><p>Pure code, rules F1–F11</p></div>
+</div>
+<div class="base">
+<div class="node" style="--i:4"><h3>PostgreSQL</h3><p>Locks, exclusion constraint, outbox and audit in one transaction</p></div>
+<div class="node" style="--i:5"><h3>Staff web app</h3><p>Approvals, exceptions, dock timeline, yard, settings</p></div>
+<div class="node" style="--i:6"><h3>Demo studio</h3><p>Private sandbox on the same engine</p></div>
+</div>
+<p class="foot">Next.js 16 · TypeScript · PostgreSQL (Neon) · Vercel sin1 · Anthropic SDK via OpenRouter</p>
+<aside>Dependencies only point downwards. The engine has no network and no writes, which makes it fast to test and impossible for the AI to bypass. Every message to the driver is written in the same transaction as the booking change it announces: the transactional outbox.</aside>
+</section>

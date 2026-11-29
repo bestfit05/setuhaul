@@ -20,12 +20,20 @@ export function getPool(): Pool {
 
 export type Db = Pick<PoolClient, "query">;
 
-export async function q<T extends QueryResultRow = QueryResultRow>(sql: string, params: unknown[] = [], db: Db = getPool()) {
+export async function q<T extends QueryResultRow = QueryResultRow>(
+  sql: string,
+  params: unknown[] = [],
+  db: Db = getPool(),
+) {
   const res = await db.query<T>(sql, params);
   return res.rows;
 }
 
-export async function one<T extends QueryResultRow = QueryResultRow>(sql: string, params: unknown[] = [], db: Db = getPool()) {
+export async function one<T extends QueryResultRow = QueryResultRow>(
+  sql: string,
+  params: unknown[] = [],
+  db: Db = getPool(),
+) {
   const rows = await q<T>(sql, params, db);
   return rows[0] ?? null;
 }

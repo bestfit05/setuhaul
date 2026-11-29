@@ -11,12 +11,18 @@ export async function GET() {
   let migrations: string | null = null;
   try {
     migrations = (await one<{ v: string }>(`SELECT max(version) v FROM schema_migrations`))?.v ?? null;
-  } catch { db = "error"; }
-  const gate = db === "ok" ? await modelGate().catch(() => ({ allowed: false, reason: "UNKNOWN" })) : { allowed: false, reason: "DB" };
+  } catch {
+    db = "error";
+  }
+  const gate =
+    db === "ok"
+      ? await modelGate().catch(() => ({ allowed: false, reason: "UNKNOWN" }))
+      : { allowed: false, reason: "DB" };
   const wa = { transport: whatsappTransport(), ...whatsappChannelReady() };
   const body = {
     status: db === "ok" ? "ok" : "degraded",
-    database: db, migrations,
+    database: db,
+    migrations,
     agent: { provider: modelConfig().provider, active: gate.allowed, reason: "reason" in gate ? gate.reason : null },
     whatsapp: wa,
     latency_ms: Date.now() - started,

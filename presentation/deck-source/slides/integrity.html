@@ -1,0 +1,16 @@
+<section id="integrity" class="dark">
+<p class="eyebrow">WHY IT’S SAFE · 2</p>
+<h2>Ten trucks, one slot, one winner</h2>
+<div class="split">
+<div>
+<p class="bignum">50/50</p>
+<p>race rounds, 10 concurrent requests each on separate database connections, always exactly one winner and zero overlaps.</p>
+</div>
+<div class="layers">
+<div class="layer" style="--i:0"><p class="n">1</p><div><h3>Ordered locks</h3><p>One lock per dock, always taken in the same order, so no deadlocks.</p></div></div>
+<div class="layer" style="--i:1"><p class="n">2</p><div><h3>Re-check inside</h3><p>Rules run again inside the same transaction, on the latest data.</p></div></div>
+<div class="layer" style="--i:2"><p class="n">3</p><div><h3>Database constraint</h3><p>PostgreSQL rejects any overlapping booking, even if the code were wrong.</p></div></div>
+</div>
+</div>
+<aside>This is the integrity proof the brief asked for. Three independent layers, and any one of them alone would stop a double booking. We also tested approval racing against hold expiry and against driver withdrawal: exactly one outcome every time.</aside>
+</section>

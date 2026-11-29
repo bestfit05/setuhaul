@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { evaluateCandidate, hydrateFacilityState, rankOptions, searchInState, serializeFacilityState, type FacilityState, type SerializedFacilityState } from "@/engine";
+import {
+  evaluateCandidate,
+  hydrateFacilityState,
+  rankOptions,
+  searchInState,
+  serializeFacilityState,
+  type FacilityState,
+  type SerializedFacilityState,
+} from "@/engine";
 import type { ShipmentContext } from "@/domain/shipment";
 
 const time = (hhmm: string) => new Date(`2026-08-04T${hhmm}:00+05:30`);
@@ -10,19 +18,53 @@ function fixture(): { state: FacilityState; shipment: ShipmentContext } {
     state: {
       facility: { facility_id: "FAC-JAI-01", open_time: "06:00:00", close_time: "22:00:00" },
       rules: { LAST_NEW_START_TIME: "21:00", HEAVY_DOCK_REQUIRED_KG: "25000" },
-      docks: new Map([["D1", { dock_id: "D1", facility_id: "FAC-JAI-01", dock_code: "D1", dock_type: "STANDARD", supports_refrigerated: false, max_vehicle_weight_kg: 20000, dock_status: "ACTIVE" }]]),
-      slotsByDock: new Map([["D1", [
-        { slot_id: "SLOT-12", start: time("12:00"), end: time("13:00"), status: "OPEN" },
-        { slot_id: "SLOT-13", start: time("13:00"), end: time("14:00"), status: "OPEN" },
-      ]]]),
-      outages: new Map(), reservations: new Map(), occupancy: new Map(),
+      docks: new Map([
+        [
+          "D1",
+          {
+            dock_id: "D1",
+            facility_id: "FAC-JAI-01",
+            dock_code: "D1",
+            dock_type: "STANDARD",
+            supports_refrigerated: false,
+            max_vehicle_weight_kg: 20000,
+            dock_status: "ACTIVE",
+          },
+        ],
+      ]),
+      slotsByDock: new Map([
+        [
+          "D1",
+          [
+            { slot_id: "SLOT-12", start: time("12:00"), end: time("13:00"), status: "OPEN" },
+            { slot_id: "SLOT-13", start: time("13:00"), end: time("14:00"), status: "OPEN" },
+          ],
+        ],
+      ]),
+      outages: new Map(),
+      reservations: new Map(),
+      occupancy: new Map(),
     },
     shipment: {
-      shipment_id: "SHP-DEMO", order_reference: "ORD-DEMO", driver_id: "DRV-DEMO",
-      facility_id: "FAC-JAI-01", facility_name: "Jaipur", facility_city: "Jaipur", priority: "NORMAL",
-      required_dock_type: "STANDARD", temperature_control: false, weight_kg: 10000, unload_min: 45,
-      status: "IN_TRANSIT", product: "demo load", customer: "demo customer", effective_eta: time("10:00"),
-      eta_source: "DRIVER", eta_confidence: "HIGH", appointment: null, checkin: null,
+      shipment_id: "SHP-DEMO",
+      order_reference: "ORD-DEMO",
+      driver_id: "DRV-DEMO",
+      facility_id: "FAC-JAI-01",
+      facility_name: "Jaipur",
+      facility_city: "Jaipur",
+      priority: "NORMAL",
+      required_dock_type: "STANDARD",
+      temperature_control: false,
+      weight_kg: 10000,
+      unload_min: 45,
+      status: "IN_TRANSIT",
+      product: "demo load",
+      customer: "demo customer",
+      effective_eta: time("10:00"),
+      eta_source: "DRIVER",
+      eta_confidence: "HIGH",
+      appointment: null,
+      checkin: null,
     },
   };
 }
@@ -38,7 +80,9 @@ describe("pure slot-allotment engine", () => {
 
   it("rejects an open slot before facility opening even when arrival and capacity permit it", () => {
     const { state, shipment } = fixture();
-    state.slotsByDock.set("D1", [{ slot_id: "MISCONFIGURED", start: time("05:00"), end: time("06:00"), status: "OPEN" }]);
+    state.slotsByDock.set("D1", [
+      { slot_id: "MISCONFIGURED", start: time("05:00"), end: time("06:00"), status: "OPEN" },
+    ]);
     const result = evaluateCandidate(state, shipment, "D1", 0, time("04:00"), null, new Set());
     expect(result.option).toBeNull();
     expect(result.failed).toEqual(["F9"]);
@@ -55,9 +99,19 @@ describe("pure slot-allotment engine", () => {
 
   it("exempts only the request being rechecked, never another shipment's reservation", () => {
     const { state, shipment } = fixture();
-    state.reservations.set("D1", [{ start: time("12:00"), end: time("12:45"), shipment_id: shipment.shipment_id, kind: "REQUEST", request_id: "OWN" }]);
+    state.reservations.set("D1", [
+      {
+        start: time("12:00"),
+        end: time("12:45"),
+        shipment_id: shipment.shipment_id,
+        kind: "REQUEST",
+        request_id: "OWN",
+      },
+    ]);
     expect(evaluateCandidate(state, shipment, "D1", 0, time("10:30"), null, new Set(), "OWN").option).not.toBeNull();
-    state.reservations.get("D1")!.push({ start: time("12:00"), end: time("13:00"), shipment_id: "OTHER", kind: "REQUEST", request_id: "OTHER" });
+    state.reservations
+      .get("D1")!
+      .push({ start: time("12:00"), end: time("13:00"), shipment_id: "OTHER", kind: "REQUEST", request_id: "OTHER" });
     expect(evaluateCandidate(state, shipment, "D1", 0, time("10:30"), null, new Set(), "OWN").failed).toContain("F10");
   });
 
@@ -76,15 +130,21 @@ describe("pure slot-allotment engine", () => {
   it("round-trips a JSONB snapshot with real dates/maps and preserves independent demo state", () => {
     const { state, shipment } = fixture();
     state.outages.set("D1", [{ start: time("13:00"), end: time("14:00"), type: "MAINTENANCE" }]);
-    state.reservations.set("D1", [{ start: time("14:00"), end: time("15:00"), shipment_id: "OTHER", kind: "BOOKING", request_id: null }]);
+    state.reservations.set("D1", [
+      { start: time("14:00"), end: time("15:00"), shipment_id: "OTHER", kind: "BOOKING", request_id: null },
+    ]);
     state.occupancy.set("D1", [{ start: time("09:00"), end: time("10:00"), shipment_id: "TRUCK" }]);
     const json: SerializedFacilityState = JSON.parse(JSON.stringify(serializeFacilityState(state)));
     const hydrated = hydrateFacilityState(json);
     expect(hydrated.slotsByDock).toBeInstanceOf(Map);
     expect(hydrated.slotsByDock.get("D1")![0].start).toBeInstanceOf(Date);
-    expect(searchInState(hydrated, shipment, time("09:40"), buffers)).toEqual(searchInState(state, shipment, time("09:40"), buffers));
+    expect(searchInState(hydrated, shipment, time("09:40"), buffers)).toEqual(
+      searchInState(state, shipment, time("09:40"), buffers),
+    );
     hydrated.docks.get("D1")!.dock_status = "CLOSED";
-    hydrated.reservations.get("D1")!.push({ start: time("12:00"), end: time("13:00"), shipment_id: "DEMO", kind: "REQUEST", request_id: "DEMO" });
+    hydrated.reservations
+      .get("D1")!
+      .push({ start: time("12:00"), end: time("13:00"), shipment_id: "DEMO", kind: "REQUEST", request_id: "DEMO" });
     expect(state.docks.get("D1")!.dock_status).toBe("ACTIVE");
     expect(state.reservations.get("D1")).toHaveLength(1);
   });

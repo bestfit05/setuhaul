@@ -1,4 +1,4 @@
-# 01 · Problem discovery and solution note
+# 01 · Problem discovery
 
 ## 1. Business context
 
@@ -13,7 +13,7 @@ SetuHaul Logistics is a third-party logistics company moving full-truckload frei
 | Operations coordinators per shift | 5 |
 | Live GPS | none |
 
-**Test data:** a snapshot dated 4 Aug 2026 (Asia/Kolkata). It has 18 tables, 21 shipments, 2 facilities, 9 docks, 106 slots and 20 appointments. These counts were validated on import ([06 §2](06-verification-and-readout.md#2-automated-test-results)).
+**Test data:** a snapshot dated 4 Aug 2026 (Asia/Kolkata). It has 18 tables, 21 shipments, 2 facilities, 9 docks, 106 slots and 20 appointments. These counts were validated on import ([06 §2](appendix/A4-verification-and-readout.md#2-automated-test-results)).
 
 ## 2. The problem in operational terms
 
@@ -48,7 +48,7 @@ Run these queries against the imported PostgreSQL database (`npm run db:seed`). 
 | # | Finding | Result | Query |
 |---|---|---|---|
 | A1 | Every appointment's `booked_at` is earlier than its shipment's `created_at`. `created_at` looks like a bulk-load time. | 12 rows | `SELECT count(*) FROM appointments a JOIN shipments s USING(shipment_id) WHERE a.booked_at < s.created_at;` |
-| A2 | Active bookings whose unload time exceeds their 60-minute slot | SHP1002 (70 min), SHP1005, SHP1009, SHP1014 (75 min each) | `...WHERE s.expected_unload_min*60 > extract(epoch FROM sl.slot_end_ts - sl.slot_start_ts)` (full query in `docs/handbook/audit.sql`) |
+| A2 | Active bookings whose unload time exceeds their 60-minute slot | SHP1002 (70 min), SHP1005, SHP1009, SHP1014 (75 min each) | `...WHERE s.expected_unload_min*60 > extract(epoch FROM sl.slot_end_ts - sl.slot_start_ts)` (full query in `docs/appendix/evidence/audit.sql`) |
 | A3 | Facility contact with no email | CON005 | `SELECT contact_id FROM facility_contacts WHERE email IS NULL;` |
 | A4 | Operational message that failed, so it is not a confirmation | OM004 (reefer exception for SHP1015) | `SELECT * FROM operational_messages WHERE delivery_status='FAILED';` |
 | A5 | Truck still on a dock past its expected unload end | SHP1002 on D2: started 08:08, 70-minute unload, no end recorded | `SELECT ... FROM facility_checkins WHERE dock_in_ts IS NOT NULL AND unload_end_ts IS NULL;` |
@@ -66,7 +66,7 @@ Run these queries against the imported PostgreSQL database (`npm run db:seed`). 
 - **a held option being shown to two drivers.**
 - **a booking that collides with an outage logged later.**
 
-The application adds an interval exclusion constraint (`ex_no_overlapping_active_dock_time`) and re-validates feasibility at hold time and again at approval ([04 §6](04-technical-design.md#6-integrity-transactions-and-concurrency)). Deliberately infeasible seed bookings, history and cancellations are kept as they are.
+The application adds an interval exclusion constraint (`ex_no_overlapping_active_dock_time`) and re-validates feasibility at hold time and again at approval ([04 §6](appendix/A2-technical-reference.md#6-integrity-transactions-and-concurrency)). Deliberately infeasible seed bookings, history and cancellations are kept as they are.
 
 ## 5. Alternatives considered
 
@@ -116,7 +116,7 @@ Unmeasured benefits are hypotheses until the system runs on real traffic.
 
 | Measure | How it is collected | Status |
 |---|---|---|
-| Conflicting allocations | Overlap and duplicate queries ([06 §3](06-verification-and-readout.md#3-integrity-proof)) | Measured: 0 |
+| Conflicting allocations | Overlap and duplicate queries ([06 §3](appendix/A4-verification-and-readout.md#3-integrity-proof)) | Measured: 0 |
 | Options found infeasible at commit | `booking_requests.status='CONFLICT'` count | Measured in tests |
 | Resolution without takeover | Threads resolved with no `escalation_cases` row | Collectable. No live traffic yet |
 | Clarification turns | `interpretations.missing_fields`, plus turn count per thread | Collectable |

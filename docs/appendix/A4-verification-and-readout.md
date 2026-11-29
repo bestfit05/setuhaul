@@ -33,7 +33,7 @@ Fixture IDs come from the supplied snapshot. "Result" is the actual outcome of a
 | S25 | Failed notification doesn't roll back or duplicate the booking | SHP1012 | fault injection: `fail_simulator_sends=1`, then approve | outbox | message FAILED + NOTIFICATION_FAILED case. Booking stays CONFIRMED. Resend → DELIVERED, still one active booking | ✅ | notifications "failed confirmation…" |
 | S25b | WhatsApp send without configuration | DRV013 (test identity) | inbound "late" | outbox | BLOCKED "not configured", never reported as sent | ✅ | notifications |
 | S26 | Language switch | DRV013 | "2" | conversation | preferred_language = hi | ✅ | conversation |
-| S27 | Real model interpreting free text in English, Hindi and Hinglish | DRV004, 006, 008, 009, 012–015 | 9 scripted cases | live model via OpenRouter | see evidence | ✅ 9/9 (two consecutive runs) | `npm run eval:agent`, [evidence-agent-eval.md](evidence-agent-eval.md) |
+| S27 | Real model interpreting free text in English, Hindi and Hinglish | DRV004, 006, 008, 009, 012–015 | 9 scripted cases | live model via OpenRouter | see evidence | ✅ 9/9 (two consecutive runs) | `npm run eval:agent`, [evidence-agent-eval.md](evidence/evidence-agent-eval.md) |
 | S28 | Real WhatsApp exchange | — | — | Meta test number | — | **pending (needs Meta app)** | — |
 
 ## 2. Automated test results
@@ -45,7 +45,7 @@ Test Files  5 passed (5)
      Tests  42 passed (42)
 ```
 
-The full per-test list is in [evidence-test-report.txt](evidence-test-report.txt).
+The full per-test list is in [evidence-test-report.txt](evidence/evidence-test-report.txt).
 
 **Other checks:**
 
@@ -88,7 +88,7 @@ Run with `npm run eval:agent` against the isolated test database (the snapshot i
 | 4 | + per-turn ETA cap, markdown stripped in code, fallback guard reset | 8/9 | E6: the model asked a question instead of escalating a no-slot case |
 | 5, 6 | + "no feasible slot → escalate" enforced in code | **9/9, 9/9** | Final |
 
-Evidence: [evidence-agent-eval.md](evidence-agent-eval.md) (latest run) and [evidence-agent-eval-run2.md](evidence-agent-eval-run2.md) (the run before it, same code).
+Evidence: [evidence-agent-eval.md](evidence/evidence-agent-eval.md) (latest run) and [evidence-agent-eval-run2.md](evidence/evidence-agent-eval-run2.md) (the run before it, same code).
 
 **Limits:**
 - The free model takes about 45 s per turn. The webhook and simulator are allowed 300 s.
@@ -131,9 +131,9 @@ The production demo password is separate from the local one. It is stored only i
 | D1 | What to collect before showing options | A usable gate ETA (plus confidence), and the latest finish time if the driver has one. Everything else is looked up. | Brief's "ask vs. look up" split. `getDriverOperationalContext` |
 | D2 | Linking a chat to the driver, shipment and appointment | Enrolled channel identity → driver. If there are several active shipments, ask before any change. The thread is stored against the shipment. | DRV004/THR010, DRV006 tests |
 | D3 | Revised ETA and confidence | The driver's stated arrival time. A range uses the later bound. Buffer 30/45/60 min by confidence. Repair time vs. arrival delay is recorded explicitly. Older messages can't override newer ones. | S14, `interpretations.duration_kind` |
-| D4 | What makes a slot feasible | F1–F11 ([04 §6](04-technical-design.md#6-integrity-transactions-and-concurrency), `feasibility.ts`) | `feasibility.test.ts` |
+| D4 | What makes a slot feasible | F1–F11 ([04 §6](A2-technical-reference.md#6-integrity-transactions-and-concurrency), `feasibility.ts`) | `feasibility.test.ts` |
 | D5 | "Available" while another driver decides | Shown options are not reserved. Once selected, the interval is held by an ACTIVE REQUEST reservation and is unavailable to everyone else until it is decided or expires. | S3, S6 |
-| D6 | Hold → request → booking | One step: selection = an atomic hold plus a request (PENDING_APPROVAL). Planner approval commits. A planner proposal needs driver consent. | state machine, [04 §5](04-technical-design.md#5-state-machines) |
+| D6 | Hold → request → booking | One step: selection = an atomic hold plus a request (PENDING_APPROVAL). Planner approval commits. A planner proposal needs driver consent. | state machine, [04 §5](A2-technical-reference.md#5-state-machines) |
 | D7 | Ordering competing requests | Chat: first commit wins. Planner queue: priority, on site, hard-to-place, deadline, earliest request, ID. | PRD §4, `approvals/page.tsx` |
 | D8 | Facility recalculation (optional) | Not in the web MVP. Outages create review cases instead of silent re-plans. The Python prototype compares dispatch rules. | scope |
 | D9 | Stale options, cancellations, duplicates, retries | Stale after 10 real minutes or on any change → refresh. Provider-ID and dedupe-key idempotency. A newer selection supersedes the old one. Uncertain sends are never auto-repeated. | S5, S13, S14 |
@@ -141,9 +141,9 @@ The production demo password is separate from the local one. It is stored only i
 | D11 | Refusal wording | Templates: rejected / conflict / expired, each saying the existing booking is unchanged and inviting a reply | `i18n.ts` |
 | D12 | Human approval or takeover | Every booking (planner). Safety, penalties, after-hours, contradictory data, no slot, a request for a person, unclear after 2 questions. | prompt, `escalation.ts` |
 | D13 | Proving no double booking | Exclusion constraint + advisory locks + revalidation, proven by the race test | §3 |
-| D14 | Clocks | Demo clock for operations; real clock for expiry, sessions, the service window and retries | [04 §7](04-technical-design.md#7-clocks) |
-| D15 | Agent runtime | Anthropic SDK with a bounded loop, not eve | [01 §5](01-problem-discovery.md#5-alternatives-considered) |
-| D16 | Free-tier dependencies | Neon Free, Vercel Hobby, zero-cost mode, caps | [05 §7](05-runbook.md#7-cost-controls-and-zero-cost-mode) |
+| D14 | Clocks | Demo clock for operations; real clock for expiry, sessions, the service window and retries | [04 §7](A2-technical-reference.md#7-clocks) |
+| D15 | Agent runtime | Anthropic SDK with a bounded loop, not eve | [01 §5](../01-problem-discovery.md#5-alternatives-considered) |
+| D16 | Free-tier dependencies | Neon Free, Vercel Hobby, zero-cost mode, caps | [05 §7](A3-runbook.md#7-cost-controls-and-zero-cost-mode) |
 
 ## 6. Known gaps and remaining owner actions
 

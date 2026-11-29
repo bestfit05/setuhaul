@@ -90,7 +90,7 @@ Open http://localhost:3000. The demo accounts all use `SEED_DEMO_PASSWORD`:
 
 ## 3. Verification commands
 
-These were all run and passed. The results are in [06](06-verification-and-readout.md).
+These were all run and passed. The results are in [06](A4-verification-and-readout.md).
 
 ```bash
 npm run typecheck
@@ -157,7 +157,7 @@ Then **acknowledge the cost** by setting `MODEL_COST_ACKNOWLEDGED=true`. While z
 6. **Test the exchange:** message the test number from that phone, for example "Running late, reaching 14:30". You should see the event in `inbound_events`, a reply on your phone, and delivery statuses updating in Conversations.
 7. **Production:** verify the business, register a live number, create a system-user permanent token, set `WHATSAPP_ENV=LIVE` and enroll LIVE identities. Messages outside the 24-hour window need an approved template in Hindi and English, and templates may be billed. Template sends stay blocked until Admin → *Allow template messages* is on and zero-cost mode is off.
 
-Test readiness and live readiness are tracked separately in [06 §6](06-verification-and-readout.md#6-known-gaps-and-remaining-owner-actions).
+Test readiness and live readiness are tracked separately in [06 §6](A4-verification-and-readout.md#6-known-gaps-and-remaining-owner-actions).
 
 ## 6. Vercel deployment
 
@@ -211,7 +211,7 @@ npx vercel@latest deploy --prod
 6. **Check the deployment:**
    - `curl https://<app>/api/health` returns 200 with `"database":"ok"`.
    - Sign in as the planner.
-   - Run the smoke journey from [06 §4](06-verification-and-readout.md#4-live-smoke-journey-checklist).
+   - Run the smoke journey from [06 §4](A4-verification-and-readout.md#4-live-smoke-journey-checklist).
    - Refresh, then sign in again in a new private window, and confirm the state persisted.
 
 **Hobby plan limits** (checked against vercel.com/docs/plans/hobby on 28 Nov 2026): functions can run up to 300 s, and cron jobs are limited, so the config uses one daily job. The Hobby plan is for personal and non-commercial use; a commercial operations rollout needs a paid plan, which you'd need to authorise.

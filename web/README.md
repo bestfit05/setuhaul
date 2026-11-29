@@ -43,7 +43,7 @@ npm run db:bootstrap
 npm run dev
 ```
 
-`db:migrate` applies versioned SQL and Better Auth migrations, including `004_isolated_demo.sql`. It is safe to rerun and does not seed data. `db:seed` imports the original classroom snapshot into an empty database; do not use its destructive `--reset` option for routine upgrades. Staff accounts created by `db:bootstrap` use `SEED_DEMO_PASSWORD`; see the [runbook](../docs/handbook/05-runbook.md) for roles and scopes.
+`db:migrate` applies versioned SQL and Better Auth migrations, including `004_isolated_demo.sql`. It is safe to rerun and does not seed data. `db:seed` imports the original classroom snapshot into an empty database; do not use its destructive `--reset` option for routine upgrades. Staff accounts created by `db:bootstrap` use `SEED_DEMO_PASSWORD`; see the [runbook](../docs/appendix/A3-runbook.md) for roles and scopes.
 
 ## Optional AI and WhatsApp
 
@@ -51,7 +51,7 @@ The simulator works with the guided interpreter when no model is configured. To 
 
 Public demo AI makes at most one model request per driver turn, allows at most **30 attempted calls per database day across the deployment**, and switches to guided mode after **eight successful model interpretations per session**. Missing credentials, disabled AI, exhausted allowances, timeouts and invalid output all produce explicitly labeled guided responses. The public endpoint refuses paid model identifiers. These limits describe application behavior; provider availability and account quotas are external.
 
-Real WhatsApp delivery is **still blocked by account/sender provisioning and is not verified end to end**. Meta and Twilio adapters exist, but a working browser demo is not evidence of WhatsApp delivery. Complete sender configuration, webhook verification and driver enrollment before testing the live channel. Never put real credentials in source control. See the [runbook](../docs/handbook/05-runbook.md).
+Real WhatsApp delivery is **still blocked by account/sender provisioning and is not verified end to end**. Meta and Twilio adapters exist, but a working browser demo is not evidence of WhatsApp delivery. Complete sender configuration, webhook verification and driver enrollment before testing the live channel. Never put real credentials in source control. See the [runbook](../docs/appendix/A3-runbook.md).
 
 ## Verify and deploy
 
@@ -69,6 +69,6 @@ For Vercel, use `web` as the project root and provide environment variables in t
 
 ## Design and limits
 
-Read [architecture and extension guidance](docs/architecture.md), the [engine module guide](src/engine/README.md), and the existing [product and engineering handbook](../docs/handbook/README.md).
+Read [architecture and extension guidance](../docs/04-implementation.md), the [engine module guide](src/engine/README.md), and the existing [product and engineering handbook](../docs/README.md).
 
 The engine performs explainable **per-shipment feasibility and ranking**. A facility-wide optimizer that redistributes many shipments or displaces existing commitments is not implemented. The public simulator exercises the same pure engine but has its own session state and simplified planner workflow; it is not the production messaging pipeline.

@@ -1,0 +1,5 @@
+.next
+node_modules
+db/migrations
+src/features/demo/seed.json
+*.md

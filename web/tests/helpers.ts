@@ -17,7 +17,8 @@ export async function slotAt(dockCode: string, hhmm: string, facility = "FAC-JAI
   const r = await one<{ slot_id: string }>(
     `SELECT sl.slot_id FROM appointment_slots sl JOIN docks d ON d.dock_id = sl.dock_id
       WHERE d.facility_id = $1 AND d.dock_code = $2 AND sl.slot_start_ts = $3::timestamptz`,
-    [facility, dockCode, `2026-08-04T${hhmm}:00+05:30`]);
+    [facility, dockCode, `2026-08-04T${hhmm}:00+05:30`],
+  );
   if (!r) throw new Error(`no slot ${dockCode} ${hhmm}`);
   return r.slot_id;
 }

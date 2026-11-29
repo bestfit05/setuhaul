@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint src",
+    "lint": "eslint src tests scripts",
     "db:migrate": "tsx --env-file=.env.local scripts/migrate.ts",
     "db:seed": "tsx --env-file=.env.local scripts/import-seed.ts",
     "test": "vitest run",
@@ -16,7 +16,9 @@
     "db:migrate:prod": "tsx scripts/migrate.ts",
     "db:bootstrap:prod": "tsx scripts/bootstrap-staff.ts",
     "test:race": "RACE_ROUNDS=100 vitest run tests/concurrency.test.ts",
-    "eval:agent": "tsx --env-file=.env.local scripts/eval-agent.ts"
+    "eval:agent": "tsx --env-file=.env.local scripts/eval-agent.ts",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"tests/**/*.ts\" \"scripts/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"tests/**/*.ts\" \"scripts/**/*.ts\""
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
@@ -37,6 +39,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "prettier": "3.10.1",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "twilio": "^6.3.1",

@@ -1,5 +1,13 @@
 /** JSONB/session transport for isolated demo snapshots. Hydration restores real Dates and Maps. */
-import type { DockResource, FacilityState, SlotWindow, DockOutage, ReservationInterval, OccupancyInterval, TimeInterval } from "./contracts";
+import type {
+  DockResource,
+  FacilityState,
+  SlotWindow,
+  DockOutage,
+  ReservationInterval,
+  OccupancyInterval,
+  TimeInterval,
+} from "./contracts";
 
 type SerializedInterval<T extends TimeInterval> = Omit<T, "start" | "end"> & { start: string; end: string };
 type IntervalEntries<T extends TimeInterval> = Array<[string, SerializedInterval<T>[]]>;
@@ -15,9 +23,14 @@ export interface SerializedFacilityState {
 }
 
 function serializeIntervals<T extends TimeInterval>(values: Map<string, T[]>): IntervalEntries<T> {
-  return [...values].map(([key, intervals]) => [key, intervals.map((interval) => ({
-    ...interval, start: interval.start.toISOString(), end: interval.end.toISOString(),
-  }))]);
+  return [...values].map(([key, intervals]) => [
+    key,
+    intervals.map((interval) => ({
+      ...interval,
+      start: interval.start.toISOString(),
+      end: interval.end.toISOString(),
+    })),
+  ]);
 }
 
 function instant(value: string): Date {
@@ -27,25 +40,41 @@ function instant(value: string): Date {
 }
 
 function hydrateIntervals<T extends TimeInterval>(values: IntervalEntries<T>): Map<string, T[]> {
-  return new Map(values.map(([key, intervals]) => [key, intervals.map((interval) => ({
-    ...interval, start: instant(interval.start), end: instant(interval.end),
-  }) as T)]));
+  return new Map(
+    values.map(([key, intervals]) => [
+      key,
+      intervals.map(
+        (interval) =>
+          ({
+            ...interval,
+            start: instant(interval.start),
+            end: instant(interval.end),
+          }) as T,
+      ),
+    ]),
+  );
 }
 
 export function serializeFacilityState(state: FacilityState): SerializedFacilityState {
   return {
-    facility: { ...state.facility }, rules: { ...state.rules },
+    facility: { ...state.facility },
+    rules: { ...state.rules },
     docks: [...state.docks].map(([key, dock]) => [key, { ...dock }]),
-    slotsByDock: serializeIntervals(state.slotsByDock), outages: serializeIntervals(state.outages),
-    reservations: serializeIntervals(state.reservations), occupancy: serializeIntervals(state.occupancy),
+    slotsByDock: serializeIntervals(state.slotsByDock),
+    outages: serializeIntervals(state.outages),
+    reservations: serializeIntervals(state.reservations),
+    occupancy: serializeIntervals(state.occupancy),
   };
 }
 
 export function hydrateFacilityState(snapshot: SerializedFacilityState): FacilityState {
   return {
-    facility: { ...snapshot.facility }, rules: { ...snapshot.rules },
+    facility: { ...snapshot.facility },
+    rules: { ...snapshot.rules },
     docks: new Map(snapshot.docks.map(([key, dock]) => [key, { ...dock }])),
-    slotsByDock: hydrateIntervals(snapshot.slotsByDock), outages: hydrateIntervals(snapshot.outages),
-    reservations: hydrateIntervals(snapshot.reservations), occupancy: hydrateIntervals(snapshot.occupancy),
+    slotsByDock: hydrateIntervals(snapshot.slotsByDock),
+    outages: hydrateIntervals(snapshot.outages),
+    reservations: hydrateIntervals(snapshot.reservations),
+    occupancy: hydrateIntervals(snapshot.occupancy),
   };
 }

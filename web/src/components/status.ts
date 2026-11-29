@@ -4,7 +4,8 @@
  * sentence case, and as few distinct statuses as possible.
  */
 export type Tone = "neutral" | "info" | "success" | "warning" | "danger" | "accent";
-export type IconName = "clock" | "check" | "x" | "alert" | "send" | "user" | "bot" | "pause" | "dot" | "flag" | "truck" | "ban";
+export type IconName =
+  "clock" | "check" | "x" | "alert" | "send" | "user" | "bot" | "pause" | "dot" | "flag" | "truck" | "ban";
 
 export const STATUS: Record<string, { label: string; tone: Tone; icon: IconName }> = {
   // booking requests
@@ -64,7 +65,16 @@ export const STATUS: Record<string, { label: string; tone: Tone; icon: IconName 
 };
 
 export function statusOf(code: string) {
-  return STATUS[code] ?? { label: code.toLowerCase().replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase()), tone: "neutral" as Tone, icon: "dot" as IconName };
+  return (
+    STATUS[code] ?? {
+      label: code
+        .toLowerCase()
+        .replaceAll("_", " ")
+        .replace(/^./, (c) => c.toUpperCase()),
+      tone: "neutral" as Tone,
+      icon: "dot" as IconName,
+    }
+  );
 }
 
 export const REASON_LABEL: Record<string, string> = {
@@ -114,6 +124,11 @@ export const ACTION_LABEL: Record<string, string> = {
 };
 
 export function actionLabel(a: string) {
-  if (a.startsWith("TOOL:")) return `Assistant used ${a.slice(5).replace(/([A-Z])/g, " $1").toLowerCase().trim()}`;
+  if (a.startsWith("TOOL:"))
+    return `Assistant used ${a
+      .slice(5)
+      .replace(/([A-Z])/g, " $1")
+      .toLowerCase()
+      .trim()}`;
   return ACTION_LABEL[a] ?? statusOf(a).label;
 }

@@ -1,41 +1,91 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useRef } from "react";
 import {
-  CalendarClock, ClipboardCheck, Cpu, FlaskConical, History, LayoutDashboard, ListChecks, MessagesSquare, Package, Settings,
-  ShieldAlert, Warehouse, type LucideIcon,
+  CalendarClock,
+  ClipboardCheck,
+  Cpu,
+  FlaskConical,
+  History,
+  LayoutDashboard,
+  ListChecks,
+  Menu,
+  MessagesSquare,
+  Package,
+  Settings,
+  ShieldAlert,
+  Truck,
+  Warehouse,
+  X,
+  type LucideIcon,
 } from "lucide-react";
 
 const ICON: Record<string, LucideIcon> = {
-  "/dashboard": LayoutDashboard, "/approvals": ClipboardCheck, "/exceptions": ShieldAlert, "/inbox": MessagesSquare,
-  "/schedule": CalendarClock, "/shipments": Package, "/yard": Warehouse, "/simulator": FlaskConical, "/audit": History,
-  "/admin": Settings, "/engine": Cpu, "/scenarios": ListChecks,
+  "/dashboard": LayoutDashboard,
+  "/approvals": ClipboardCheck,
+  "/exceptions": ShieldAlert,
+  "/inbox": MessagesSquare,
+  "/schedule": CalendarClock,
+  "/shipments": Package,
+  "/yard": Warehouse,
+  "/simulator": FlaskConical,
+  "/audit": History,
+  "/admin": Settings,
+  "/engine": Cpu,
+  "/scenarios": ListChecks,
 };
+const LABELS: Record<string, string> = {
+  "/dashboard": "Overview",
+  "/simulator": "Demo studio",
+  "/engine": "Slot planner",
+  "/scenarios": "Scenario coverage",
+  "/schedule": "Dock schedule",
+  "/shipments": "Shipments",
+  "/yard": "Yard & docks",
+  "/approvals": "Approvals",
+  "/exceptions": "Exceptions",
+  "/inbox": "Conversations",
+  "/audit": "Activity log",
+  "/admin": "Settings",
+};
+export interface NavItem {
+  href: string;
+  label: string;
+  count?: number;
+  urgent?: boolean;
+}
+export interface NavGroup {
+  title: string;
+  items: NavItem[];
+}
 
-export interface NavItem { href: string; label: string; count?: number; urgent?: boolean }
-export interface NavGroup { title: string; items: NavItem[] }
-
-export function SideNav({ groups }: { groups: NavGroup[] }) {
+export function SideNav({ groups, onNavigate }: { groups: NavGroup[]; onNavigate?: () => void }) {
   const path = usePathname();
   return (
-    <nav aria-label="Main" className="workspace-scrollbar flex gap-5 overflow-x-auto pb-2 lg:flex-col lg:gap-7 lg:overflow-visible lg:pb-0">
-      {groups.map((g) => (
-        <div key={g.title} className="shrink-0">
-          <p className="hidden px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#78968a] lg:block">{g.title}</p>
-          <ul className="flex gap-1 lg:block lg:space-y-1">
-            {g.items.map((n) => {
-              const active = path === n.href || path.startsWith(`${n.href}/`);
-              const Icon = ICON[n.href] ?? LayoutDashboard;
+    <nav aria-label="Main" className="app-nav workspace-scrollbar">
+      {groups.map((group) => (
+        <div key={group.title}>
+          <p className="app-nav-group">{group.title}</p>
+          <ul className="space-y-1">
+            {group.items.map((item) => {
+              const Icon = ICON[item.href] ?? LayoutDashboard;
+              const active = path === item.href || path.startsWith(`${item.href}/`);
               return (
-                <li key={n.href}>
-                  <Link href={n.href} aria-current={active ? "page" : undefined}
-                    className={`group flex min-h-10 items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${active ? "bg-[#24463a] text-white" : "text-[#b6c9bf] hover:bg-white/[0.05] hover:text-white"}`}>
-                    <Icon aria-hidden strokeWidth={1.7} className={`h-[18px] w-[18px] shrink-0 ${active ? "text-[#9cdbbd]" : "text-[#78968a] group-hover:text-[#b6c9bf]"}`} />
-                    <span className="flex-1">{n.label}</span>
-                    {n.href === "/simulator" && <span className={`hidden rounded px-1.5 py-0.5 text-[10px] font-medium lg:inline ${active ? "bg-[#3e6756] text-white" : "bg-[#244034] text-[#a7d6bd]"}`}>TRY</span>}
-                    {!!n.count && (
-                      <span className={`min-w-5 rounded-full px-1.5 py-0.5 text-center text-[11px] font-semibold tabular-nums ${n.urgent ? "bg-rose-500 text-white" : "bg-white/10 text-[#d5e3db]"}`}
-                        aria-label={`${n.count} ${n.urgent ? "urgent" : ""} items`}>{n.count}</span>
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className="app-nav-link"
+                    onClick={onNavigate}
+                  >
+                    <Icon aria-hidden strokeWidth={1.8} />
+                    <span>{LABELS[item.href] ?? item.label}</span>
+                    {item.href === "/simulator" && <span className="app-nav-demo">DEMO</span>}
+                    {!!item.count && (
+                      <span className="app-nav-count" data-urgent={item.urgent} aria-label={`${item.count} items`}>
+                        {item.count}
+                      </span>
                     )}
                   </Link>
                 </li>
@@ -45,5 +95,73 @@ export function SideNav({ groups }: { groups: NavGroup[] }) {
         </div>
       ))}
     </nav>
+  );
+}
+
+/** Native modal supplies keyboard containment, Escape and focus restoration on mobile. */
+export function MobileNav({ groups }: { groups: NavGroup[] }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  return (
+    <>
+      <button
+        type="button"
+        className="app-mobile-trigger"
+        aria-label="Open navigation"
+        aria-haspopup="dialog"
+        onClick={() => dialog.current?.showModal()}
+      >
+        <Menu aria-hidden className="h-5 w-5" />
+      </button>
+      <dialog
+        ref={dialog}
+        className="app-mobile-dialog"
+        aria-label="Workspace navigation"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) dialog.current?.close();
+        }}
+      >
+        <div className="app-mobile-panel">
+          <div className="flex items-center justify-between px-5 py-6">
+            <Link
+              href="/dashboard"
+              onClick={() => dialog.current?.close()}
+              className="flex items-center gap-3 font-semibold text-white"
+            >
+              <span className="app-brand-mark">
+                <Truck aria-hidden className="h-5 w-5" />
+              </span>
+              SetuHaul
+            </Link>
+            <button
+              type="button"
+              className="app-mobile-close"
+              aria-label="Close navigation"
+              onClick={() => dialog.current?.close()}
+            >
+              <X aria-hidden className="h-5 w-5" />
+            </button>
+          </div>
+          <SideNav groups={groups} onNavigate={() => dialog.current?.close()} />
+        </div>
+      </dialog>
+    </>
+  );
+}
+
+export function WorkspaceLocation() {
+  const path = usePathname();
+  const root = `/${path.split("/")[1]}`;
+  const title = path.startsWith("/shipments/")
+    ? "Shipment details"
+    : path.startsWith("/inbox/")
+      ? "Conversation"
+      : (LABELS[root] ?? "Workspace");
+  return (
+    <div className="app-location">
+      <span className="app-location-parent">
+        Workspace <span className="ml-3 text-slate-300">/</span>
+      </span>
+      <span className="app-location-title">{title}</span>
+    </div>
   );
 }

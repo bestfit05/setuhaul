@@ -123,8 +123,12 @@ export function shipmentView(s: ShipmentContext) {
     eta_source: s.eta_source,
     eta_confidence: s.eta_confidence,
     current_appointment: s.appointment
-      ? { appointment_id: s.appointment.appointment_id, status: s.appointment.status, dock: s.appointment.dock_code,
-          window: `${hhmm(s.appointment.start)}-${hhmm(s.appointment.end)}` }
+      ? {
+          appointment_id: s.appointment.appointment_id,
+          status: s.appointment.status,
+          dock: s.appointment.dock_code,
+          window: `${hhmm(s.appointment.start)}-${hhmm(s.appointment.end)}`,
+        }
       : null,
     at_facility: atFacility(s),
     yard_state: s.checkin?.queue_state ?? null,

@@ -1,7 +1,19 @@
 /** Public allocation-engine boundary. Search is read-only; domain/booking owns transactional writes. */
 export type {
-  CandidateContext, ConstraintRule, DockOutage, DockResource, Evaluation, FacilityState, OccupancyInterval,
-  Option, ReservationInterval, RuleCode, RuleDefinition, SearchInput, SearchResult, SlotWindow,
+  CandidateContext,
+  ConstraintRule,
+  DockOutage,
+  DockResource,
+  Evaluation,
+  FacilityState,
+  OccupancyInterval,
+  Option,
+  ReservationInterval,
+  RuleCode,
+  RuleDefinition,
+  SearchInput,
+  SearchResult,
+  SlotWindow,
 } from "./contracts";
 export { CONSTRAINT_RULES, RULE_DEFINITIONS, RULE_TEXT } from "./constraints";
 export { evaluateCandidate } from "./candidate";

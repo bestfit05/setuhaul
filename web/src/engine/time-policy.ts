@@ -5,7 +5,8 @@ const IST_OFFSET_MS = 330 * 60_000;
 
 export const addMinutes = (date: Date, minutes: number): Date => new Date(date.getTime() + minutes * 60_000);
 export const overlaps = (a0: Date, a1: Date, b0: Date, b1: Date): boolean => a0 < b1 && b0 < a1;
-export const formatIstTime = (date: Date): string => new Date(date.getTime() + IST_OFFSET_MS).toISOString().slice(11, 16);
+export const formatIstTime = (date: Date): string =>
+  new Date(date.getTime() + IST_OFFSET_MS).toISOString().slice(11, 16);
 
 export function wallClockOnOperationalDay(day: Date, time: string): Date {
   const date = new Date(day.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
@@ -13,7 +14,12 @@ export function wallClockOnOperationalDay(day: Date, time: string): Date {
 }
 
 /** Availability is based on gate arrival or a confidence-buffered ETA, never live GPS. */
-export function earliestStart(shipment: ShipmentContext, now: Date, buffers: Record<string, number>, driverEarliest?: Date | null): Date {
+export function earliestStart(
+  shipment: ShipmentContext,
+  now: Date,
+  buffers: Record<string, number>,
+  driverEarliest?: Date | null,
+): Date {
   const atFacility = !!(shipment.checkin?.gate_in_ts && !shipment.checkin.gate_out_ts);
   const eta = atFacility ? now : addMinutes(shipment.effective_eta, buffers[shipment.eta_confidence] ?? 45);
   let earliest = eta > now ? eta : now;

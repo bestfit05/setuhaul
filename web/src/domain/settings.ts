@@ -9,18 +9,18 @@ import { one, q, type Db } from "@/lib/db";
 export const DEFAULT_SETTINGS = {
   demo_clock: { mode: "frozen", demo_anchor: "2026-08-04T09:40:00+05:30", real_anchor: null as string | null },
   booking_policy: {
-    request_ttl_min: 30,          // real minutes a pending request holds capacity awaiting planner approval
-    proposal_ttl_min: 30,         // real minutes a planner-proposed alternative waits for driver consent
-    auto_confirm: false,          // MVP: a planner must approve every replacement
+    request_ttl_min: 30, // real minutes a pending request holds capacity awaiting planner approval
+    proposal_ttl_min: 30, // real minutes a planner-proposed alternative waits for driver consent
+    auto_confirm: false, // MVP: a planner must approve every replacement
     eta_buffer_min: { HIGH: 30, MEDIUM: 45, LOW: 60 },
     max_options: 3,
   },
   cost_controls: {
-    zero_cost_mode: true,         // block billable operations instead of pretending they succeeded
+    zero_cost_mode: true, // block billable operations instead of pretending they succeeded
     daily_model_calls: 150,
     monthly_model_budget_usd: 4.5, // stays under Vercel AI Gateway's $5 monthly free credit
     daily_whatsapp_sends: 200,
-    allow_template_sends: false,  // templates outside the service window may be billable
+    allow_template_sends: false, // templates outside the service window may be billable
   },
   language: { default: "en", supported: ["en", "hi", "hinglish"] },
 };

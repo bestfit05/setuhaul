@@ -1,7 +1,8 @@
 import type { Option } from "@/engine/contracts";
 
 export type DemoLanguage = "en" | "hi" | "hinglish";
-export const MISSING_ARRIVAL_QUESTION = "What time will you reach the warehouse gate? Please give an arrival time such as 11:20; repair time alone is not an ETA.";
+export const MISSING_ARRIVAL_QUESTION =
+  "What time will you reach the warehouse gate? Please give an arrival time such as 11:20; repair time alone is not an ETA.";
 export type DemoCommand =
   | { action: "send"; text: string }
   | { action: "select"; optionId: string }
@@ -17,7 +18,12 @@ export type DemoCommand =
   | { action: "language"; language: DemoLanguage }
   | { action: "reset"; scenarioId: string };
 
-export interface DemoMessage { id: string; role: "DRIVER" | "AGENT" | "PLANNER"; text: string; at: string }
+export interface DemoMessage {
+  id: string;
+  role: "DRIVER" | "AGENT" | "PLANNER";
+  text: string;
+  at: string;
+}
 export interface Interpretation {
   intent: "REPORT_DELAY" | "ASK_OPTIONS" | "SELECT_OPTION" | "STATUS" | "WITHDRAW" | "CANCEL" | "HUMAN";
   eta: string | null;
@@ -44,9 +50,26 @@ export interface DemoRequest {
   expiresAt: string;
   decision: string | null;
 }
-export interface DemoBooking { id: string; dock: string; start: string; end: string }
-export interface DemoTrace { id: string; stage: "MESSAGE" | "AI" | "ENGINE" | "PLANNER" | "DATABASE"; title: string; detail: string; at: string }
-export interface DemoEscalation { id: string; reason: string; summary: string; constraints: string[]; rejectedReasons: string[] }
+export interface DemoBooking {
+  id: string;
+  dock: string;
+  start: string;
+  end: string;
+}
+export interface DemoTrace {
+  id: string;
+  stage: "MESSAGE" | "AI" | "ENGINE" | "PLANNER" | "DATABASE";
+  title: string;
+  detail: string;
+  at: string;
+}
+export interface DemoEscalation {
+  id: string;
+  reason: string;
+  summary: string;
+  constraints: string[];
+  rejectedReasons: string[];
+}
 
 /** Browser-facing projection. Never includes credentials, live identities, or an engine snapshot. */
 export interface DemoView {
@@ -58,8 +81,15 @@ export interface DemoView {
   answerMode: "model" | "guided";
   aiNote: string;
   shipment: null | {
-    id: string; order: string; facility: string; priority: string; dockType: string;
-    weightKg: number; unloadMinutes: number; eta: string; status: string;
+    id: string;
+    order: string;
+    facility: string;
+    priority: string;
+    dockType: string;
+    weightKg: number;
+    unloadMinutes: number;
+    eta: string;
+    status: string;
   };
   shipmentsToChoose: { id: string; order: string; facility: string }[];
   messages: DemoMessage[];

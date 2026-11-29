@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ getSession: vi.fn(), one: vi.fn(), q: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(`redirect:${path}`); } }));
+vi.mock("next/navigation", () => ({
+  redirect: (path: string) => {
+    throw new Error(`redirect:${path}`);
+  },
+}));
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: mocks.getSession } } }));
 vi.mock("@/lib/db", () => ({ one: mocks.one, q: mocks.q }));
 
@@ -21,7 +25,10 @@ describe("public demo access boundaries", () => {
 
   it("opens public page reads without granting a staff identity or querying private data", async () => {
     expect(await requireWorkspaceAccess()).toEqual({
-      name: "Demo visitor", role: "VIEWER", facilities: ["FAC-JAI-01", "FAC-GGN-01"], isDemo: true,
+      name: "Demo visitor",
+      role: "VIEWER",
+      facilities: ["FAC-JAI-01", "FAC-GGN-01"],
+      isDemo: true,
     });
     expect(await currentStaff()).toBeNull();
     expect(mocks.one).not.toHaveBeenCalled();
@@ -43,7 +50,12 @@ describe("public demo access boundaries", () => {
     mocks.one.mockResolvedValue({ role: "PLANNER", display_name: "Planner", active: true });
     mocks.q.mockResolvedValue([{ facility_id: "FAC-JAI-01" }]);
     expect(await requireWorkspaceAccess()).toEqual({
-      userId: "planner-id", email: "planner@example.test", name: "Planner", role: "PLANNER", facilities: ["FAC-JAI-01"], isDemo: false,
+      userId: "planner-id",
+      email: "planner@example.test",
+      name: "Planner",
+      role: "PLANNER",
+      facilities: ["FAC-JAI-01"],
+      isDemo: false,
     });
     await expect(requireStaff(["ADMIN"])).rejects.toThrow("redirect:/dashboard?denied=1");
   });

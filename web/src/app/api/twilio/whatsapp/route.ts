@@ -17,11 +17,17 @@ export async function POST(req: Request) {
   }
   const correlationId = req.headers.get("i-twilio-idempotency-token") ?? crypto.randomUUID();
   for (const e of parseTwilio(params)) {
-    await q(`INSERT INTO inbound_events(event_id, channel, event_kind, external_sender, provider_ts, payload, correlation_id)
+    await q(
+      `INSERT INTO inbound_events(event_id, channel, event_kind, external_sender, provider_ts, payload, correlation_id)
              VALUES ($1,'WHATSAPP',$2,$3,$4,$5,$6) ON CONFLICT (event_id) DO NOTHING`,
-      [e.eventId, e.kind, e.sender, e.providerTs, JSON.stringify(e.raw), correlationId]);
+      [e.eventId, e.kind, e.sender, e.providerTs, JSON.stringify(e.raw), correlationId],
+    );
   }
-  after(async () => { await tick().catch((err) => console.error("tick after twilio webhook failed", err)); });
+  after(async () => {
+    await tick().catch((err) => console.error("tick after twilio webhook failed", err));
+  });
   // Replies are sent asynchronously through the outbox, so the synchronous TwiML response is empty.
-  return new Response('<?xml version="1.0" encoding="UTF-8"?><Response></Response>', { headers: { "content-type": "text/xml" } });
+  return new Response('<?xml version="1.0" encoding="UTF-8"?><Response></Response>', {
+    headers: { "content-type": "text/xml" },
+  });
 }

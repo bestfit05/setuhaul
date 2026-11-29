@@ -16,7 +16,16 @@ import { sendWhatsappText, whatsappChannelReady, whatsappTransport } from "@/cha
 
 const LEASE_MIN = 2;
 const MAX_ATTEMPTS = 5;
-const STATUS_RANK: Record<string, number> = { PENDING: 0, SENDING: 1, UNCERTAIN: 1, SENT: 2, DELIVERED: 3, READ: 4, FAILED: 5, BLOCKED: 5 };
+const STATUS_RANK: Record<string, number> = {
+  PENDING: 0,
+  SENDING: 1,
+  UNCERTAIN: 1,
+  SENT: 2,
+  DELIVERED: 3,
+  READ: 4,
+  FAILED: 5,
+  BLOCKED: 5,
+};
 
 export async function processInbox(limit = 10) {
   const events = await q(
@@ -25,52 +34,89 @@ export async function processInbox(limit = 10) {
         SELECT event_id FROM inbound_events
          WHERE (status IN ('RECEIVED','FAILED') OR (status = 'PROCESSING' AND locked_until < now())) AND attempts < $3
          ORDER BY provider_ts NULLS LAST, received_at LIMIT $1 FOR UPDATE SKIP LOCKED)
-      RETURNING *`, [limit, LEASE_MIN, MAX_ATTEMPTS]);
+      RETURNING *`,
+    [limit, LEASE_MIN, MAX_ATTEMPTS],
+  );
   let done = 0;
   for (const e of events) {
     try {
       if (e.event_kind === "MESSAGE") {
-        const res = await handleInbound({ channel: e.channel, externalSender: e.external_sender, text: e.payload.text?.body
-          ?? e.payload.interactive?.button_reply?.title ?? e.payload.interactive?.list_reply?.title ?? e.payload.button?.text ?? "",
-          providerMessageId: e.payload.id, providerTs: e.provider_ts ?? e.received_at, correlationId: e.correlation_id });
+        const res = await handleInbound({
+          channel: e.channel,
+          externalSender: e.external_sender,
+          text:
+            e.payload.text?.body ??
+            e.payload.interactive?.button_reply?.title ??
+            e.payload.interactive?.list_reply?.title ??
+            e.payload.button?.text ??
+            "",
+          providerMessageId: e.payload.id,
+          providerTs: e.provider_ts ?? e.received_at,
+          correlationId: e.correlation_id,
+        });
         if (res.status === "UNKNOWN_SENDER" && res.reply) {
-          await q(`INSERT INTO outbound_messages(outbound_id, channel, recipient, body, caused_by, correlation_id)
-                   VALUES ($1,$2,$3,$4,'unknown_sender',$5)`, [newId("OUT"), e.channel, e.external_sender, res.reply, e.correlation_id]);
+          await q(
+            `INSERT INTO outbound_messages(outbound_id, channel, recipient, body, caused_by, correlation_id)
+                   VALUES ($1,$2,$3,$4,'unknown_sender',$5)`,
+            [newId("OUT"), e.channel, e.external_sender, res.reply, e.correlation_id],
+          );
         }
       } else if (e.event_kind === "STATUS") {
         await applyStatus(e.payload, e.provider_ts);
       }
-      await q(`UPDATE inbound_events SET status = $2, processed_at = now(), locked_until = NULL, last_error = NULL WHERE event_id = $1`,
-        [e.event_id, e.event_kind === "UNSUPPORTED" ? "IGNORED" : "DONE"]);
+      await q(
+        `UPDATE inbound_events SET status = $2, processed_at = now(), locked_until = NULL, last_error = NULL WHERE event_id = $1`,
+        [e.event_id, e.event_kind === "UNSUPPORTED" ? "IGNORED" : "DONE"],
+      );
       done++;
     } catch (err) {
-      await q(`UPDATE inbound_events SET status = 'FAILED', locked_until = now() + make_interval(secs => 30 * attempts), last_error = $2 WHERE event_id = $1`,
-        [e.event_id, (err as Error).message.slice(0, 500)]);
+      await q(
+        `UPDATE inbound_events SET status = 'FAILED', locked_until = now() + make_interval(secs => 30 * attempts), last_error = $2 WHERE event_id = $1`,
+        [e.event_id, (err as Error).message.slice(0, 500)],
+      );
     }
   }
   return done;
 }
 
 /** Apply a delivery status only if it is newer than what we already recorded (out-of-order safe). */
-async function applyStatus(st: any, providerTs: Date | null) {
+/** Stored STATUS payload: the provider message id and its delivery status (Meta and Twilio share this shape). */
+interface StatusPayload {
+  id: string;
+  status: string;
+  errors?: unknown;
+}
+
+async function applyStatus(st: StatusPayload, providerTs: Date | null) {
   const map: Record<string, string> = { sent: "SENT", delivered: "DELIVERED", read: "READ", failed: "FAILED" };
   const next = map[st.status];
   if (!next) return;
-  const row = await one(`SELECT outbound_id, status, last_status_ts, thread_id FROM outbound_messages WHERE provider_message_id = $1`, [st.id]);
+  const row = await one(
+    `SELECT outbound_id, status, last_status_ts, thread_id FROM outbound_messages WHERE provider_message_id = $1`,
+    [st.id],
+  );
   if (!row) return;
   const newer = !row.last_status_ts || !providerTs || new Date(providerTs) >= new Date(row.last_status_ts);
   const higher = (STATUS_RANK[next] ?? 0) > (STATUS_RANK[row.status] ?? 0);
   if (!newer && !higher) return;
   if (!higher && next !== "FAILED") return; // "sent" arriving after "read" never downgrades
-  await q(`UPDATE outbound_messages SET status = $2, last_status_ts = $3, last_error = COALESCE($4, last_error) WHERE outbound_id = $1`,
-    [row.outbound_id, next, providerTs, st.errors ? JSON.stringify(st.errors).slice(0, 500) : null]);
+  await q(
+    `UPDATE outbound_messages SET status = $2, last_status_ts = $3, last_error = COALESCE($4, last_error) WHERE outbound_id = $1`,
+    [row.outbound_id, next, providerTs, st.errors ? JSON.stringify(st.errors).slice(0, 500) : null],
+  );
   if (next === "FAILED") await notificationFailed(row.outbound_id, row.thread_id, "Provider reported delivery failure");
 }
 
 async function notificationFailed(outboundId: string, threadId: string | null, why: string) {
-  await withTx((tx) => createEscalation(tx, { reasonCode: "NOTIFICATION_FAILED", threadId,
-    summary: `Outbound ${outboundId} not delivered: ${why}. The booking state is unchanged; resend from the inbox.`, actor: "system",
-    nextAction: "Check the driver's number/opt-in, then use Resend. Do not repeat the booking action." }));
+  await withTx((tx) =>
+    createEscalation(tx, {
+      reasonCode: "NOTIFICATION_FAILED",
+      threadId,
+      summary: `Outbound ${outboundId} not delivered: ${why}. The booking state is unchanged; resend from the inbox.`,
+      actor: "system",
+      nextAction: "Check the driver's number/opt-in, then use Resend. Do not repeat the booking action.",
+    }),
+  );
 }
 
 export async function dispatchOutbox(limit = 20) {
@@ -83,19 +129,28 @@ export async function dispatchOutbox(limit = 20) {
          WHERE (status IN ('PENDING','FAILED') AND next_attempt_at <= now() AND attempts < $3)
             OR (status = 'SENDING' AND locked_until < now())
          ORDER BY created_at LIMIT $1 FOR UPDATE SKIP LOCKED)
-      RETURNING *`, [limit, LEASE_MIN, MAX_ATTEMPTS]);
+      RETURNING *`,
+    [limit, LEASE_MIN, MAX_ATTEMPTS],
+  );
   let sent = 0;
   for (const m of msgs) {
-    const finish = (status: string, extra: { error?: string; providerId?: string; retryInSec?: number } = {}) => q(
-      `UPDATE outbound_messages SET status = $2, last_error = $3, provider_message_id = COALESCE($4, provider_message_id),
+    const finish = (status: string, extra: { error?: string; providerId?: string; retryInSec?: number } = {}) =>
+      q(
+        `UPDATE outbound_messages SET status = $2, last_error = $3, provider_message_id = COALESCE($4, provider_message_id),
               sent_at = CASE WHEN $2 IN ('SENT','DELIVERED') THEN now() ELSE sent_at END,
               next_attempt_at = now() + make_interval(secs => $5), locked_until = NULL WHERE outbound_id = $1`,
-      [m.outbound_id, status, extra.error ?? null, extra.providerId ?? null, extra.retryInSec ?? 0]);
+        [m.outbound_id, status, extra.error ?? null, extra.providerId ?? null, extra.retryInSec ?? 0],
+      );
 
     if (m.channel === "SIMULATOR") {
       if ((faults.fail_simulator_sends ?? 0) > 0) {
-        await q(`UPDATE app_settings SET value = jsonb_set(value, '{fail_simulator_sends}', to_jsonb(GREATEST(0, (value->>'fail_simulator_sends')::int - 1))) WHERE key = 'fault_injection'`);
-        await finish("FAILED", { error: "Injected failure (fault_injection.fail_simulator_sends)", retryInSec: 3600 * 24 * 365 });
+        await q(
+          `UPDATE app_settings SET value = jsonb_set(value, '{fail_simulator_sends}', to_jsonb(GREATEST(0, (value->>'fail_simulator_sends')::int - 1))) WHERE key = 'fault_injection'`,
+        );
+        await finish("FAILED", {
+          error: "Injected failure (fault_injection.fail_simulator_sends)",
+          retryInSec: 3600 * 24 * 365,
+        });
         await notificationFailed(m.outbound_id, m.thread_id, "Injected simulator failure");
         continue;
       }
@@ -104,8 +159,16 @@ export async function dispatchOutbox(limit = 20) {
       continue;
     }
     // WHATSAPP
-    if (!whatsappChannelReady().outbound) { await finish("BLOCKED", { error: `WhatsApp sending is not configured (${whatsappTransport()})` }); continue; }
-    const st = m.thread_id ? await one(`SELECT last_driver_message_at > now() - interval '24 hours' AS open FROM conversation_state WHERE thread_id = $1`, [m.thread_id]) : { open: true };
+    if (!whatsappChannelReady().outbound) {
+      await finish("BLOCKED", { error: `WhatsApp sending is not configured (${whatsappTransport()})` });
+      continue;
+    }
+    const st = m.thread_id
+      ? await one(
+          `SELECT last_driver_message_at > now() - interval '24 hours' AS open FROM conversation_state WHERE thread_id = $1`,
+          [m.thread_id],
+        )
+      : { open: true };
     if (!st?.open && m.message_kind !== "TEMPLATE") {
       await finish("BLOCKED", { error: "Outside the 24h customer service window; an approved template is required" });
       await notificationFailed(m.outbound_id, m.thread_id, "service window closed");
@@ -115,15 +178,23 @@ export async function dispatchOutbox(limit = 20) {
       await finish("BLOCKED", { error: "Template sends are disabled in zero-cost mode" });
       continue;
     }
-    const used = await one(`SELECT value FROM usage_counters WHERE counter_key = 'whatsapp_sends' AND period = CURRENT_DATE`);
-    if (Number(used?.value ?? 0) >= cost.daily_whatsapp_sends) { await finish("BLOCKED", { error: "Daily WhatsApp send cap reached" }); continue; }
+    const used = await one(
+      `SELECT value FROM usage_counters WHERE counter_key = 'whatsapp_sends' AND period = CURRENT_DATE`,
+    );
+    if (Number(used?.value ?? 0) >= cost.daily_whatsapp_sends) {
+      await finish("BLOCKED", { error: "Daily WhatsApp send cap reached" });
+      continue;
+    }
     const r = await sendWhatsappText(m.recipient, m.body);
     await countUsage("whatsapp_sends");
-    if (r.ok) { await finish("SENT", { providerId: r.providerMessageId }); sent++; }
-    else if (r.uncertain) {
+    if (r.ok) {
+      await finish("SENT", { providerId: r.providerMessageId });
+      sent++;
+    } else if (r.uncertain) {
       await finish("UNCERTAIN", { error: r.error, retryInSec: 3600 * 24 * 365 });
       await notificationFailed(m.outbound_id, m.thread_id, `send outcome unknown (${r.error}); check before resending`);
-    } else if (r.retryable && m.attempts < MAX_ATTEMPTS) await finish("FAILED", { error: r.error, retryInSec: 30 * 2 ** m.attempts });
+    } else if (r.retryable && m.attempts < MAX_ATTEMPTS)
+      await finish("FAILED", { error: r.error, retryInSec: 30 * 2 ** m.attempts });
     else {
       await finish("FAILED", { error: r.error, retryInSec: 3600 * 24 * 365 });
       await notificationFailed(m.outbound_id, m.thread_id, r.error);
@@ -134,9 +205,15 @@ export async function dispatchOutbox(limit = 20) {
 
 /** Operator resend: re-queues the same message text. Never re-runs the booking change that caused it. */
 export async function resendOutbound(outboundId: string, actor: string) {
-  const r = await q(`UPDATE outbound_messages SET status = 'PENDING', attempts = 0, next_attempt_at = now(), last_error = NULL, locked_until = NULL
-                      WHERE outbound_id = $1 AND status IN ('FAILED','BLOCKED','UNCERTAIN') RETURNING outbound_id`, [outboundId]);
-  await q(`INSERT INTO audit_events(actor, action, entity_type, entity_id) VALUES ($1,'OUTBOUND_RESEND','outbound_message',$2)`, [actor, outboundId]);
+  const r = await q(
+    `UPDATE outbound_messages SET status = 'PENDING', attempts = 0, next_attempt_at = now(), last_error = NULL, locked_until = NULL
+                      WHERE outbound_id = $1 AND status IN ('FAILED','BLOCKED','UNCERTAIN') RETURNING outbound_id`,
+    [outboundId],
+  );
+  await q(
+    `INSERT INTO audit_events(actor, action, entity_type, entity_id) VALUES ($1,'OUTBOUND_RESEND','outbound_message',$2)`,
+    [actor, outboundId],
+  );
   return r.length > 0;
 }
 

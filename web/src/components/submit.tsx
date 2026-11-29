@@ -2,8 +2,18 @@
 import { useFormStatus } from "react-dom";
 
 /** Submit button that disables itself and shows progress while its server action runs. */
-export function Submit({ children, pending, tone = "primary", size = "md", className = "" }: {
-  children: React.ReactNode; pending?: React.ReactNode; tone?: "primary" | "success" | "danger" | "ghost"; size?: "sm" | "md" | "lg"; className?: string;
+export function Submit({
+  children,
+  pending,
+  tone = "primary",
+  size = "md",
+  className = "",
+}: {
+  children: React.ReactNode;
+  pending?: React.ReactNode;
+  tone?: "primary" | "success" | "danger" | "ghost";
+  size?: "sm" | "md" | "lg";
+  className?: string;
 }) {
   const { pending: busy } = useFormStatus();
   const cls = {
@@ -14,9 +24,18 @@ export function Submit({ children, pending, tone = "primary", size = "md", class
   }[tone];
   const sz = { sm: "px-2.5 py-1 text-xs", md: "px-3.5 py-2 text-sm", lg: "px-5 py-2.5 text-sm" }[size];
   return (
-    <button type="submit" disabled={busy} aria-busy={busy}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition disabled:cursor-wait disabled:opacity-70 ${cls} ${sz} ${className}`}>
-      {busy && <span aria-hidden className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-r-transparent" />}
+    <button
+      type="submit"
+      disabled={busy}
+      aria-busy={busy}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition disabled:cursor-wait disabled:opacity-70 ${cls} ${sz} ${className}`}
+    >
+      {busy && (
+        <span
+          aria-hidden
+          className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-r-transparent"
+        />
+      )}
       {busy ? (pending ?? "Working…") : children}
     </button>
   );

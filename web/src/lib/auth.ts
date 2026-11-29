@@ -1,3 +1,7 @@
+/**
+ * Staff authentication (better-auth, email + password). Self sign-up is disabled: accounts are created by an
+ * administrator or the bootstrap script. Roles and facility scopes live in staff_roles / staff_facility_scopes.
+ */
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { getPool } from "./db";
